@@ -81,6 +81,9 @@ class GameApiTest(unittest.TestCase):
                     # 산 직후에는 산 상품이 후보에서 빠진다
                     self.assertNotIn(step["item_id"], [c["item_id"] for c in step["candidates"]])
         self.assertEqual(sum(data["orders_by_category"].values()), transactions)
+        # 마지막 주문도 끝나기 전에 포장할 시간이 남는다
+        last_order = max(s["t"] for c in customers for s in c["steps"] if s["event"] == "transaction")
+        self.assertLess(last_order, RULES["game_seconds"] - 10)
 
 
 if __name__ == "__main__":
