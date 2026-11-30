@@ -9,7 +9,22 @@ from pathlib import Path
 import pandas as pd
 from fastapi import HTTPException
 
-from backend.app.game_api import CATEGORIES, GAME_PATH, RULES, category_of, game, get_game
+from sqlalchemy.pool import StaticPool
+from sqlmodel import Session, SQLModel, create_engine
+
+from backend.app.game_api import (
+    CATEGORIES,
+    GAME_PATH,
+    RULES,
+    ScoreRequest,
+    add_score,
+    category_of,
+    game,
+    get_game,
+    point_range,
+    round_orders,
+    top_scores,
+)
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "build_game.py"
 spec = importlib.util.spec_from_file_location("build_game", SCRIPT)
@@ -100,6 +115,50 @@ class GameApiTest(unittest.TestCase):
             {tuple((e[1], e[2], e[3]) for e in c["events"]) for c in r["customers"]} for r in data["rounds"]
         ]
         self.assertFalse(signatures[0] & signatures[1])
+
+
+class ScoreTest(unittest.TestCase):
+    """랭킹 저장: 실제 DB 대신 메모리 SQLite를 쓴다."""
+
+    def setUp(self):
+        engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+        SQLModel.metadata.create_all(engine)
+        self.db = Session(engine)
+        self.orders = round_orders()
+
+    def tearDown(self):
+        self.db.close()
+
+    def add(self, nickname, round1, round2):
+        return add_score(self.db, ScoreRequest(nickname=nickname, round1=round1, round2=round2), self.orders)
+
+    def test_ranking_order_and_rank(self):
+        self.add("가", 500, 900)
+        second = self.add("나", 1000, 1500)
+        self.assertEqual(second["rank"], 1)
+        self.assertEqual(second["total"], 2500)
+        third = self.add("다", 700, 700)
+        self.assertEqual(third["rank"], 2)  # 1400점: 2500점 다음, 1400점(가)과 같은 순위
+        scores = top_scores(self.db)
+        self.assertEqual([s["nickname"] for s in scores], ["나", "가", "다"])  # 같은 점수는 먼저 등록한 순
+        self.assertEqual([s["rank"] for s in scores], [1, 2, 2])
+
+    def test_nickname_is_trimmed(self):
+        result = self.add("  피크   캐스트 ", 100, 100)
+        self.assertEqual(result["scores"][0]["nickname"], "피크 캐스트")
+        with self.assertRaises(HTTPException):
+            self.add("   ", 100, 100)
+
+    def test_rejects_impossible_points(self):
+        _, high1 = point_range(self.orders[0])
+        low2, _ = point_range(self.orders[1])
+        self.add("가능", high1, low2)
+        with self.assertRaises(HTTPException):
+            self.add("불가능", high1 + 1, 0)
+        with self.assertRaises(HTTPException):
+            self.add("불가능", 0, low2 - 1)
+        with self.assertRaises(HTTPException):
+            self.add("열한글자짜리닉네임이다", 0, 0)  # 11자
 
 
 if __name__ == "__main__":

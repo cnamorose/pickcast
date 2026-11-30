@@ -62,3 +62,18 @@ class Purchase(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utc_now, sa_type=DateTime(timezone=True)
     )
+
+
+class GameScore(SQLModel, table=True):
+    """'판매자의 하루' 게임 랭킹. 두 라운드(AI 없이, AI와 함께) 점수와 합계."""
+
+    __tablename__ = "game_scores"
+
+    id: int | None = Field(default=None, primary_key=True)
+    nickname: str = Field(max_length=10)
+    round1: int
+    round2: int
+    total: int = Field(index=True)
+    created_at: datetime = Field(
+        default_factory=utc_now, sa_type=DateTime(timezone=True)
+    )
