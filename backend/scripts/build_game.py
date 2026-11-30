@@ -1,4 +1,4 @@
-"""'판매자의 하루' 게임에 쓸 손님 기록을 원본에서 골라 1분 게임 시간으로 압축해 저장한다.
+"""'판매자의 하루' 게임에 쓸 손님 기록을 원본에서 골라 90초 게임 시간으로 압축해 저장한다.
 
 모델(v3)이 학습·보정에 쓰지 않은 test 기간(2015-08-01 ~ 09-18) 고객 중, 기록 전체가 한 번의
 방문(행동 사이 30분 이내, 행동 4~25개, 첫 행동이 조회)인 고객을 유형별로 고정 시드 무작위로 고른다.
@@ -7,7 +7,7 @@
 - cart_leave: 담았지만 사지 않고 떠난 손님
 - browse: 담지도 사지도 않고 둘러보기만 한 손님
 
-서로 다른 날에 온 손님들을 1분 게임 안에 함께 넣는다(같은 시간에 왔다고 가정). 손님마다 행동 순서는
+서로 다른 날에 온 손님들을 90초 게임 안에 함께 넣는다(같은 시간에 왔다고 가정). 손님마다 행동 순서는
 그대로 두고, 머문 시간의 상대적인 길이를 살려 짧게 줄인다. AI 예측은 API가 실제 시각으로 계산한다.
 
 원본 기록(ml/data/raw/events.csv)과 시간 분할 사용자 표(ml/data/product_purchase_time/users.parquet)가
@@ -34,12 +34,12 @@ OUTPUT = PROJECT_ROOT / "backend" / "app" / "data" / "game.json"
 VISIT_GAP_MS = 30 * 60_000
 MIN_EVENTS, MAX_EVENTS = 4, 25
 MAX_MINUTES = 60
-COUNTS = {"buy": 30, "cart_leave": 10, "browse": 10}
+COUNTS = {"buy": 14, "cart_leave": 8, "browse": 8}
 SEED = 11
-GAME_SECONDS = 60
+GAME_SECONDS = 90
 # 손님이 가게에 머무는 게임 시간(초)과 들어오는 시각의 범위
-STAY_SECONDS = (8.0, 15.0)
-LAST_ARRIVAL = 44.0
+STAY_SECONDS = (10.0, 18.0)
+LAST_ARRIVAL = 66.0
 
 
 def visit_type(visit):
@@ -128,7 +128,7 @@ def main():
     OUTPUT.write_text(
         json.dumps(
             {
-                "source": "RetailRocket test 기간 고객의 실제 기록. 서로 다른 날 온 손님을 1분에 모음. 고객 번호는 새로 매김",
+                "source": "RetailRocket test 기간 고객의 실제 기록. 서로 다른 날 온 손님을 90초에 모음. 고객 번호는 새로 매김",
                 "game_seconds": GAME_SECONDS,
                 "customers": customers,
             },
