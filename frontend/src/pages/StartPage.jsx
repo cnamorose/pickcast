@@ -12,7 +12,7 @@ const CARDS = [
     desc: "과거 기록으로 공부한 AI가 처음 보는 미래 기간에서 얼마나 맞혔는지, 어떤 정보가 예측에 중요했는지 쉽게 보여줘요.",
     cta: "보기",
     path: "/model",
-    ready: false,
+    ready: true,
   },
   {
     key: "simulation",
