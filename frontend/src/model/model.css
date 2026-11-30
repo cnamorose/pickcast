@@ -1,0 +1,583 @@
+/* 모델 성능 화면 전용 스타일. 다른 화면과 섞이지 않게 md- 접두사를 쓴다.
+   판매 시뮬레이션과 같은 팔레트(Rhythm 보라 = 지금 모델, 회색 = 비교 기준)를 쓴다. */
+.md-page {
+  --md-ink: #15191e;
+  --md-dim: #5f646a;
+  --md-line: #e4e7e0;
+  --md-soft: #f5f5f3;
+  --md-bg: #f6f5fb;
+  --md-purple: #6f62b8;
+  --md-purple-soft: #f1effa;
+  --md-purple-line: #d6d2e8;
+  --md-gray: #c3c6cc;
+  --md-green: #6b9a4c;
+  --md-green-soft: #edf2e8;
+  min-height: 100vh;
+  background: var(--md-bg);
+  color: var(--md-ink);
+  padding: 12px 20px;
+}
+
+.md-container {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.md-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  background: #fff;
+  border: 1px solid var(--md-line);
+  border-radius: 16px;
+  padding: 10px 16px;
+}
+
+.md-back {
+  color: var(--md-dim);
+  text-decoration: none;
+  font-size: 18px;
+}
+
+.md-title {
+  flex: 1 1 320px;
+}
+
+.md-title h1 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.md-title p {
+  margin: 2px 0 0;
+  color: var(--md-dim);
+  font-size: 13px;
+}
+
+.md-help {
+  border: 1px solid var(--md-purple-line);
+  background: #fff;
+  color: var(--md-purple);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* 위: ① 시험 방식 + ② 핵심 지표(넓게) / 아래: ③ ④ ⑤ */
+.md-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.md-headline {
+  grid-column: span 2;
+}
+
+.md-card {
+  background: #fff;
+  border: 1px solid var(--md-line);
+  border-radius: 18px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.md-card h2 {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.md-card h2 b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--md-purple);
+  color: #fff;
+  font-size: 12px;
+  align-self: center;
+}
+
+.md-card h2 small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--md-dim);
+}
+
+.md-plain {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--md-dim);
+}
+
+.md-plain b {
+  color: var(--md-ink);
+}
+
+/* ① 기간 막대 */
+.md-timeline {
+  display: flex;
+  gap: 4px;
+  height: 64px;
+}
+
+.md-period {
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.md-period b {
+  font-size: 16px;
+}
+
+.md-period span {
+  font-size: 12px;
+}
+
+.md-period-train {
+  background: var(--md-purple);
+  color: #fff;
+}
+
+.md-period-valid {
+  background: #cfc9ea;
+  color: #3e3480;
+}
+
+.md-period-test {
+  background: var(--md-green-soft);
+  color: #3d4a2e;
+  border: 2px dashed var(--md-green);
+}
+
+.md-split-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--md-dim);
+}
+
+.md-split-list b {
+  color: var(--md-ink);
+}
+
+.md-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  margin-right: 6px;
+}
+
+.md-dot-train {
+  background: var(--md-purple);
+}
+
+.md-dot-valid {
+  background: #cfc9ea;
+}
+
+.md-dot-test {
+  background: var(--md-green);
+}
+
+/* ② 핵심 지표 */
+.md-stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  flex: 1;
+}
+
+.md-stat {
+  background: var(--md-soft);
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.md-stat-main {
+  background: var(--md-purple-soft);
+}
+
+.md-stat > span {
+  font-size: 13px;
+  color: var(--md-dim);
+  line-height: 1.4;
+}
+
+.md-stat strong {
+  font-size: 40px;
+  font-weight: 800;
+  color: var(--md-purple);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.md-stat em {
+  font-style: normal;
+  font-size: 13px;
+  color: var(--md-dim);
+}
+
+.md-compare {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.md-compare li,
+.md-bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) 52px;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.md-compare i,
+.md-bars i,
+.md-mini {
+  display: block;
+  height: 10px;
+  background: #ebeaf1;
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.md-compare b,
+.md-bars b,
+.md-mini b {
+  display: block;
+  height: 100%;
+  background: var(--md-gray);
+  border-radius: 5px;
+}
+
+.md-compare em,
+.md-bars em {
+  font-style: normal;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--md-dim);
+}
+
+.md-chosen b {
+  background: var(--md-purple) !important;
+}
+
+.md-chosen > span,
+.md-chosen em,
+.md-chosen td {
+  color: var(--md-ink);
+  font-weight: 700;
+}
+
+/* ③ 배수 막대 */
+.md-bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+  justify-content: center;
+}
+
+.md-bars li {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.6fr) 58px;
+}
+
+.md-bars i {
+  height: 22px;
+  border-radius: 8px;
+}
+
+.md-bars b {
+  border-radius: 8px;
+}
+
+.md-bars span small {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--md-dim);
+}
+
+.md-bars em {
+  font-size: 15px;
+}
+
+/* ④ 탭과 표 */
+.md-tabs {
+  display: flex;
+  gap: 6px;
+}
+
+.md-tab {
+  border: 1px solid var(--md-purple-line);
+  background: #fff;
+  border-radius: 999px;
+  padding: 5px 14px;
+  font-size: 13px;
+  cursor: pointer;
+  color: var(--md-ink);
+}
+
+.md-tab-on {
+  background: var(--md-ink);
+  border-color: var(--md-ink);
+  color: #fff;
+}
+
+.md-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.md-table th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--md-dim);
+  padding: 4px 6px 6px;
+  border-bottom: 1px solid var(--md-line);
+}
+
+.md-table td {
+  padding: 7px 6px;
+  border-bottom: 1px solid #f0f1ed;
+  color: var(--md-dim);
+  vertical-align: middle;
+}
+
+.md-table tr.md-chosen td {
+  background: var(--md-purple-soft);
+}
+
+.md-mini {
+  display: inline-block;
+  width: 60px;
+  height: 7px;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+
+.md-badge {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--md-purple);
+  color: #fff;
+  border-radius: 999px;
+  padding: 1px 7px;
+  margin-left: 6px;
+}
+
+.md-caveat {
+  font-size: 11px;
+  color: #8a8f95;
+  line-height: 1.5;
+}
+
+/* ⑤ 보정 그래프 */
+.md-calibration {
+  width: 100%;
+  max-height: 220px;
+  display: block;
+}
+
+.md-gridline {
+  stroke: #eceee8;
+}
+
+.md-axis {
+  fill: var(--md-dim);
+  font-size: 9px;
+}
+
+.md-axis-title {
+  font-weight: 700;
+}
+
+.md-diagonal {
+  stroke: #b9bdb3;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.md-point {
+  fill: var(--md-purple);
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+
+.md-horizon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  background: var(--md-soft);
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-size: 12px;
+  color: var(--md-dim);
+}
+
+.md-horizon b {
+  font-size: 16px;
+  color: var(--md-ink);
+  margin-right: 8px;
+}
+
+.md-footnote {
+  margin: 0;
+  font-size: 11px;
+  color: var(--md-dim);
+  line-height: 1.5;
+}
+
+/* 처음 설명 화면 */
+.md-guide-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(21, 25, 30, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: 50;
+}
+
+.md-guide {
+  background: #fff;
+  border-radius: 24px;
+  padding: 32px 36px;
+  max-width: 600px;
+  width: 100%;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
+}
+
+.md-guide h2 {
+  margin: 0 0 22px;
+  font-size: 22px;
+}
+
+.md-guide ol {
+  list-style: none;
+  margin: 0 0 28px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.md-guide li {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.md-guide li b {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--md-purple);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.md-guide strong {
+  display: block;
+  font-size: 16px;
+  margin-bottom: 4px;
+}
+
+.md-guide li span {
+  font-size: 14px;
+  color: var(--md-dim);
+  line-height: 1.5;
+}
+
+.md-start {
+  width: 100%;
+  background: var(--md-purple);
+  color: #fff;
+  border: none;
+  border-radius: 999px;
+  padding: 12px 0;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* 큰 화면: 스크롤 없이 화면 높이를 꽉 채운다 (위 두 칸 : 아래 세 칸 = 1 : 1.2) */
+@media (min-width: 1180px) and (min-height: 760px) {
+  .md-page {
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .md-container {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .md-grid {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1.2fr);
+  }
+}
+
+/* 좁은 화면: 칸을 세로로 쌓는다 */
+@media (max-width: 1100px) {
+  .md-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .md-headline {
+    grid-column: auto;
+  }
+
+  .md-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
