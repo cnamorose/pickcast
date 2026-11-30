@@ -1,4 +1,7 @@
-"""'판매자의 하루' 게임에 쓸 손님 기록을 원본에서 골라 90초 게임 시간으로 압축해 저장한다.
+"""'판매자의 하루' 게임에 쓸 손님 기록을 원본에서 골라 라운드별 게임 시간으로 압축해 저장한다.
+
+게임은 두 라운드("AI 없이", "AI와 함께")이고, 라운드마다 다른 손님을 쓴다(앞 라운드에서 외운 것이
+도움이 되지 않게). 두 라운드는 같은 유형 구성으로 고른다.
 
 모델(v3)이 학습·보정에 쓰지 않은 test 기간(2015-08-01 ~ 09-18) 고객 중, 기록 전체가 한 번의
 방문(행동 사이 30분 이내, 행동 4~25개, 첫 행동이 조회)인 고객을 유형별로 고정 시드 무작위로 고른다.
@@ -7,7 +10,7 @@
 - cart_leave: 담았지만 사지 않고 떠난 손님
 - browse: 담지도 사지도 않고 둘러보기만 한 손님
 
-서로 다른 날에 온 손님들을 90초 게임 안에 함께 넣는다(같은 시간에 왔다고 가정). 손님마다 행동 순서는
+서로 다른 날에 온 손님들을 한 라운드 안에 함께 넣는다(같은 시간에 왔다고 가정). 손님마다 행동 순서는
 그대로 두고, 머문 시간의 상대적인 길이를 살려 짧게 줄인다. AI 예측은 API가 실제 시각으로 계산한다.
 
 원본 기록(ml/data/raw/events.csv)과 시간 분할 사용자 표(ml/data/product_purchase_time/users.parquet)가
@@ -16,7 +19,6 @@
     python backend/scripts/build_game.py
 """
 import json
-import math
 import os
 import sys
 from pathlib import Path
@@ -34,12 +36,15 @@ OUTPUT = PROJECT_ROOT / "backend" / "app" / "data" / "game.json"
 VISIT_GAP_MS = 30 * 60_000
 MIN_EVENTS, MAX_EVENTS = 4, 25
 MAX_MINUTES = 60
-COUNTS = {"buy": 14, "cart_leave": 8, "browse": 8}
+ROUNDS = 2
+# 라운드 하나에 넣는 유형별 손님 수
+COUNTS = {"buy": 13, "cart_leave": 8, "browse": 8}
 SEED = 11
-GAME_SECONDS = 90
-# 손님이 가게에 머무는 게임 시간(초)과 들어오는 시각의 범위
-STAY_SECONDS = (10.0, 18.0)
-LAST_ARRIVAL = 66.0
+# 손님이 들어와 머무는 시간(초). 라운드 길이(RULES의 round_seconds)는 이보다 길어서 끝에 밀린 주문을 정리할 시간이 있다
+CUSTOMER_SECONDS = 60
+# 손님이 머무는 게임 시간(초)과 들어오는 시각의 범위
+STAY_SECONDS = (10.0, 16.0)
+LAST_ARRIVAL = 40.0
 
 
 def visit_type(visit):
@@ -88,23 +93,8 @@ def compress(real_seconds, arrive, stay):
     return [round(float(t), 2) for t in arrive + np.r_[0.0, np.cumsum(steps)]]
 
 
-def main():
-    events, _ = load_events()
-    users = pd.read_parquet(output_dir / "users.parquet")
-    test_users = set(users.loc[users["split"] == "test", "visitorid"])
-
-    by_type = {kind: [] for kind in COUNTS}
-    for _, kind, visit in single_visits(events, test_users):
-        by_type[kind].append(visit)
-
-    rng = np.random.default_rng(SEED)
-    chosen = []
-    for kind, count in COUNTS.items():
-        pool = by_type[kind]
-        print(f"{kind}: 후보 {len(pool):,}명 중 {min(count, len(pool))}명")
-        for index in rng.choice(len(pool), size=min(count, len(pool)), replace=False):
-            chosen.append((kind, pool[index]))
-
+def round_customers(chosen, rng):
+    """한 라운드의 손님들: 들어오는 시각을 흩어 놓고 기록을 게임 시각으로 줄인다. 번호는 1부터."""
     arrivals = np.sort(rng.uniform(0, LAST_ARRIVAL, size=len(chosen)))
     order = rng.permutation(len(chosen))  # 유형이 몰리지 않게 섞어서 들어오는 순서를 정한다
     customers = []
@@ -112,7 +102,7 @@ def main():
         kind, visit = chosen[index]
         start = int(visit["timestamp"].iloc[0])
         real = [(t - start) / 1000 for t in visit["timestamp"]]
-        stay = min(rng.uniform(*STAY_SECONDS), GAME_SECONDS - 1 - arrive)
+        stay = min(rng.uniform(*STAY_SECONDS), CUSTOMER_SECONDS - 1 - arrive)
         game = compress(real, float(arrive), float(stay))
         customers.append({
             "id": number,
@@ -123,22 +113,51 @@ def main():
                 for g, r, (e, i) in zip(game, real, visit[["event", "itemid"]].itertuples(index=False))
             ],
         })
+    return customers
+
+
+def main():
+    events, _ = load_events()
+    users = pd.read_parquet(output_dir / "users.parquet")
+    test_users = set(users.loc[users["split"] == "test", "visitorid"])
+
+    by_type = {kind: [] for kind in COUNTS}
+    for _, kind, visit in single_visits(events, test_users):
+        by_type[kind].append(visit)
+
+    rng = np.random.default_rng(SEED)
+    chosen = [[] for _ in range(ROUNDS)]
+    for kind, count in COUNTS.items():
+        pool = by_type[kind]
+        need = count * ROUNDS
+        if len(pool) < need:
+            raise SystemExit(f"{kind} 후보가 {len(pool)}명이라 {need}명을 고를 수 없습니다.")
+        print(f"{kind}: 후보 {len(pool):,}명 중 {need}명 (라운드마다 {count}명)")
+        picked = rng.choice(len(pool), size=need, replace=False)
+        for r in range(ROUNDS):
+            chosen[r] += [(kind, pool[i]) for i in picked[r * count:(r + 1) * count]]
+
+    rounds = [{"customers": round_customers(c, rng)} for c in chosen]
 
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_text(
         json.dumps(
             {
-                "source": "RetailRocket test 기간 고객의 실제 기록. 서로 다른 날 온 손님을 90초에 모음. 고객 번호는 새로 매김",
-                "game_seconds": GAME_SECONDS,
-                "customers": customers,
+                "source": "RetailRocket test 기간 고객의 실제 기록. 서로 다른 날 온 손님을 라운드마다 60초에 모음. "
+                "고객 번호는 라운드마다 새로 매김",
+                "customer_seconds": CUSTOMER_SECONDS,
+                "rounds": rounds,
             },
             ensure_ascii=False,
         )
         + "\n",
         encoding="utf-8",
     )
-    orders = sum(sum(1 for e in c["events"] if e[2] == "transaction") for c in customers)
-    print(f"손님 {len(customers)}명, 주문 {orders}건, 행동 {sum(len(c['events']) for c in customers)}개 → {OUTPUT}")
+    for number, r in enumerate(rounds, start=1):
+        customers = r["customers"]
+        orders = sorted(e[0] for c in customers for e in c["events"] if e[2] == "transaction")
+        print(f"라운드 {number}: 손님 {len(customers)}명, 주문 {len(orders)}건 (첫 {orders[0]}초, 마지막 {orders[-1]}초)")
+    print(f"→ {OUTPUT}")
 
 
 if __name__ == "__main__":
