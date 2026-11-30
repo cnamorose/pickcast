@@ -1,12 +1,12 @@
 """'판매자의 하루' 게임 API.
 
 게임 손님 기록(backend/app/data/game.json, scripts/build_game.py)에 카테고리와 v3 예측을 붙여 돌려준다.
-서로 다른 날 온 test 기간 손님 30명을 90초에 모았고, 손님마다 행동 순서와 AI 예측은 실제다.
-예측은 실제 시각(첫 행동부터 초)으로 계산하고, 화면은 게임 시각으로 재생한다.
+게임은 두 라운드("AI 없이", "AI와 함께")이고, 라운드마다 서로 다른 test 기간 손님 29명을 60초에 모았다(라운드는 70초).
+손님마다 행동 순서와 AI 예측은 실제다. 예측은 실제 시각(첫 행동부터 초)으로 계산하고, 화면은 게임 시각으로 재생한다.
 
-게임 규칙(재고, 트럭, 주문 대기, 포장, 점수)도 여기서 정해 돌려준다. 화면은 이 값을 읽어 게임을 진행한다.
+게임 규칙(라운드, 주문 대기, 포장, 미리 포장, 점수)도 여기서 정해 돌려준다. 화면은 이 값을 읽어 게임을 진행한다.
 
-- /game: 카테고리, 규칙, 손님별 행동(게임 시각)과 행동 직후 그 손님의 후보 상품별 구매 확률
+- /game: 카테고리, 규칙, 라운드별 손님 행동(게임 시각)과 행동 직후 그 손님의 후보 상품별 구매 확률
 """
 import json
 from functools import lru_cache
@@ -33,22 +33,23 @@ CATEGORIES = [
 ]
 
 RULES = {
-    "game_seconds": 90,
-    "start_stock": 1,
-    # 재고 채우기: 누르면 truck_seconds 뒤 truck_amount개가 들어온다 (카테고리마다 한 번에 한 대)
-    "truck_seconds": 6,
-    "truck_amount": 3,
-    # 주문은 들어온 뒤 이 시간 안에 발송하지 않으면 취소된다
-    "order_wait_seconds": 30,
-    # 포장: 박스 접기 클릭 수, 테이프 붙이기 클릭 수 (그다음 물건 넣기, 송장 떼어 붙이기)
-    "fold_clicks": 3,
-    "tape_clicks": 2,
+    # 라운드 길이(초). 손님은 처음 60초 동안 오고(build_game.py), 나머지는 밀린 주문을 정리하는 시간이다
+    "round_seconds": 70,
+    # 라운드마다 AI 예측(곧 들어올 주문 카드)을 보여주는지: 1라운드 AI 없이, 2라운드 AI와 함께
+    "round_ai": [False, True],
+    # 주문은 들어온 뒤 이 시간 안에 작업대로 가져오지 않으면 취소된다
+    "order_wait_seconds": 20,
+    # 포장: 박스 접기 클릭 수, 테이프 붙이기 클릭 수 (그 사이 물건 넣기, 끝에 송장 떼어 붙이기)
+    "fold_clicks": 2,
+    "tape_clicks": 1,
+    # "곧 들어올 주문" 카드: 접속 중 손님의 가장 유력한 후보 상품 구매 확률이 이 값 이상이면 띄운다
+    "forecast_threshold": 0.2,
+    # 점수: 발송, 미리 포장해 둔 상자로 주문 즉시 발송한 보너스, 취소된 주문, 끝에 남은 미리 포장 상자
     "score_sold": 100,
+    "score_instant": 50,
     "score_missed": -50,
-    "score_left_stock": -10,
-    # AI 대시보드의 "곧 품절" 알림: 접속 중 손님들의 구매 확률 합이 (남은 재고 + 오는 중인 재고 − 이 값)보다 크면 띄운다
-    "ai_margin": 1.0,
-    # 별점 기준: 점수 / (주문 수 × 판매 점수)
+    "score_left_box": -20,
+    # 별점 기준: 점수 / (주문 수 × 발송 점수)
     "stars": [0.4, 0.6, 0.8],
 }
 
@@ -59,13 +60,10 @@ def category_of(item):
     return CATEGORIES[(mixed >> 8) % len(CATEGORIES)]["key"]
 
 
-@lru_cache(maxsize=2)
-def build_game(path=GAME_PATH, modified=None):
-    """손님 기록에 카테고리와 행동마다의 v3 예측을 붙인다. 파일이 바뀌면(modified) 다시 계산한다."""
-    data = json.loads(path.read_text(encoding="utf-8"))
-    predictor, rates = model()
-    customers = []
-    for customer in data["customers"]:
+def with_predictions(customers, predictor, rates):
+    """한 라운드 손님 기록에 카테고리와 행동마다의 v3 예측을 붙인다."""
+    result = []
+    for customer in customers:
         real_events = [[real, kind, item] for _, real, kind, item in customer["events"]]
         steps = []
         for game_second, real, kind, item in customer["events"]:
@@ -80,25 +78,44 @@ def build_game(path=GAME_PATH, modified=None):
                     for c in board["candidates"]
                 ],
             })
-        customers.append({
+        result.append({
             "id": customer["id"],
             "type": customer["type"],
             "arrive": steps[0]["t"],
             "leave": steps[-1]["t"],
             "steps": steps,
         })
+    return result
+
+
+def orders_by_category(customers):
     orders = {c["key"]: 0 for c in CATEGORIES}
     for customer in customers:
         for step in customer["steps"]:
             if step["event"] == "transaction":
                 orders[step["category"]] += 1
+    return orders
+
+
+@lru_cache(maxsize=2)
+def build_game(path=GAME_PATH, modified=None):
+    """라운드별 손님 기록에 예측을 붙인다. 파일이 바뀌면(modified) 다시 계산한다."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    predictor, rates = model()
+    rounds = []
+    for number, r in enumerate(data["rounds"]):
+        customers = with_predictions(r["customers"], predictor, rates)
+        rounds.append({
+            "ai": RULES["round_ai"][number],
+            "customers": customers,
+            "orders_by_category": orders_by_category(customers),
+        })
     return {
         "source": data["source"],
         "version": predictor.version,
         "categories": CATEGORIES,
         "rules": RULES,
-        "orders_by_category": orders,
-        "customers": customers,
+        "rounds": rounds,
     }
 
 
@@ -110,9 +127,9 @@ def game(path=GAME_PATH):
 
 @router.get("")
 def get_game():
-    """카테고리, 규칙, 손님별 행동(게임 시각)과 행동 직후 그 손님의 후보 상품별 구매 확률."""
+    """카테고리, 규칙, 라운드별 손님 행동(게임 시각)과 행동 직후 그 손님의 후보 상품별 구매 확률."""
     return {
         **game(),
-        "note": "학습에 쓰지 않은 2015년 8~9월 실제 손님 30명을 90초에 모았어요(같은 시간에 왔다고 가정). "
-        "손님의 행동과 AI 예측은 실제이고, 카테고리와 재고는 게임을 위해 정한 값이에요.",
+        "note": "학습에 쓰지 않은 2015년 8~9월 실제 손님을 라운드마다 29명씩 60초에 모았어요(같은 시간에 왔다고 가정). "
+        "손님의 행동과 AI 예측은 실제이고, 카테고리는 게임을 위해 정한 값이에요.",
     }
