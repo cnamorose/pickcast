@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useCallback, useRef } from "react";
-import { createSession, sendView, sendPurchase } from "../api/session";
+import { createSession, sendView, sendPurchase } from "../../api/session";
 
 // 체험 세션과 조회 기록을 들고 있는 컨텍스트.
 // - sessionId: 서버 세션 번호. 새로고침해도 이어지도록 sessionStorage에도 저장

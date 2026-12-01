@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { fetchDashboard } from "../api/session";
-import { getProduct, CATEGORIES, CATEGORY_LABELS } from "../data/products";
+import { fetchDashboard } from "../../api/session";
+import { getProduct, CATEGORIES, CATEGORY_LABELS } from "../../data/products";
 import "./dashboard.css";
 
 // 판매자 대시보드 (확장 기능 2).

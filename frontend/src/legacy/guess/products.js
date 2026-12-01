@@ -1,4 +1,4 @@
-import { CATEGORY_LABELS, PRODUCTS } from "../data/products";
+import { CATEGORY_LABELS, PRODUCTS } from "../../data/products";
 
 // 실제 데이터의 상품은 번호뿐이라, 게임마다 쇼핑몰 상품을 무작위로 붙여 보여준다.
 // 한 게임 안에서는 같은 번호에 같은 상품이 붙고, 서로 다른 번호에는 다른 상품이 붙는다.

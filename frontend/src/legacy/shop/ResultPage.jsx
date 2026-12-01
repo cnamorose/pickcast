@@ -1,6 +1,6 @@
 import { useLocation, Link } from "react-router-dom";
-import { getProduct, CATEGORY_LABELS } from "../data/products";
-import { formatPrice } from "../utils/format";
+import { getProduct, CATEGORY_LABELS } from "../../data/products";
+import { formatPrice } from "../../utils/format";
 
 // 피처 값을 사람이 읽기 쉬운 문장으로 바꾼다.
 function formatSeconds(sec) {
