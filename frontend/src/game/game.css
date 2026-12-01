@@ -1048,10 +1048,6 @@
 }
 
 /* 끝 화면 비교표 */
-.gm-final {
-  width: min(620px, 100%);
-}
-
 .gm-compare {
   width: 100%;
   margin-bottom: 10px;
@@ -1185,6 +1181,649 @@
   }
 }
 
+/* 1라운드: 누가 살지 모르는 손님들 */
+.gm-unknown {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  color: #8f8780;
+}
+
+.gm-unknown p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.gm-unknown p b {
+  color: var(--gm-ink);
+}
+
+.gm-unknown-faces {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 10px;
+  min-height: 36px;
+}
+
+.gm-unknown-faces span {
+  position: relative;
+  font-size: 24px;
+  filter: grayscale(0.7);
+  animation: gm-pop 0.25s ease-out;
+}
+
+.gm-unknown-faces i {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  font-size: 13px;
+  font-style: normal;
+  filter: none;
+}
+
+.gm-unknown-faces small {
+  align-self: center;
+  font-size: 12px;
+}
+
+.gm-unknown-note {
+  font-size: 12px;
+}
+
+/* 안 사고 나간 손님 카드 */
+.gm-card-left {
+  cursor: default;
+  opacity: 0.55;
+  border-style: dashed;
+  background: #f6f4f2;
+}
+
+/* 끝 화면: 비교와 랭킹 두 칸 */
+.gm-final {
+  width: min(980px, 100%);
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 24px;
+  text-align: center;
+}
+
+.gm-highlights {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.gm-highlights li {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--gm-purple);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 800;
+  animation: gm-pop 0.35s ease-out both;
+}
+
+.gm-highlights li:nth-child(2) {
+  animation-delay: 0.12s;
+}
+
+.gm-highlights li:nth-child(3) {
+  animation-delay: 0.24s;
+}
+
+.gm-highlights li:nth-child(4) {
+  animation-delay: 0.36s;
+}
+
+.gm-ranking {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--gm-bg);
+  text-align: left;
+}
+
+.gm-ranking h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.gm-ranking-total {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.gm-ranking-total b {
+  font-size: 22px;
+}
+
+.gm-ranking-total small {
+  color: var(--gm-dim);
+  font-size: 12px;
+}
+
+.gm-ranking-form {
+  display: flex;
+  gap: 6px;
+}
+
+.gm-ranking-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 2px solid var(--gm-line);
+  border-radius: 12px;
+  font: inherit;
+  background: #fff;
+}
+
+.gm-ranking-form input:focus {
+  outline: none;
+  border-color: var(--gm-amber);
+}
+
+.gm-ranking-form .gm-start {
+  padding: 10px 16px;
+  font-size: 15px;
+}
+
+.gm-ranking-form .gm-start:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.gm-ranking-done {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--gm-green-soft);
+  color: var(--gm-green);
+  font-weight: 800;
+}
+
+.gm-ranking-error {
+  margin: 0;
+  color: var(--gm-red);
+  font-size: 13px;
+}
+
+.gm-ranking-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gm-ranking-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 14px;
+}
+
+.gm-ranking-list li.gm-empty {
+  background: none;
+}
+
+.gm-ranking-rank {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--gm-line);
+  text-align: center;
+  line-height: 24px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.gm-ranking-list li:nth-child(1) .gm-ranking-rank {
+  background: #ffcf4a;
+}
+
+.gm-ranking-list li:nth-child(2) .gm-ranking-rank {
+  background: #d9dde3;
+}
+
+.gm-ranking-list li:nth-child(3) .gm-ranking-rank {
+  background: #e7b68a;
+}
+
+.gm-ranking-name {
+  flex: 1;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gm-ranking-points {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.gm-ranking-me {
+  outline: 2px solid var(--gm-purple);
+  background: var(--gm-purple-soft) !important;
+  animation: gm-pop 0.3s ease-out;
+}
+
+/* 게임 메인 화면 */
+.gm-back {
+  cursor: pointer;
+}
+
+.gm-lobby {
+  display: grid;
+  grid-template-columns: 400px 1fr;
+  align-items: center;
+  gap: 48px;
+  padding: 24px 48px 24px clamp(48px, 9vw, 160px);
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 70% 30%, #ffe7c2 0, transparent 45%),
+    radial-gradient(circle at 85% 85%, #f1effa 0, transparent 40%),
+    var(--gm-bg);
+}
+
+.gm-lobby-back {
+  position: absolute;
+  top: 16px;
+  left: 20px;
+  z-index: 2;
+}
+
+/* 둥실 떠 있는 장식 */
+.gm-lobby-deco {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.gm-lobby-deco span {
+  position: absolute;
+  font-size: 34px;
+  opacity: 0.35;
+  animation: gm-float 4s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -0.7s);
+}
+
+.gm-lobby-main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.gm-lobby-kicker {
+  margin: 0;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: var(--gm-ink);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+/* 통통 튀는 제목: 글자가 하나씩 떨어져 튄 뒤, 천천히 통통거린다 */
+.gm-title {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  font-size: clamp(48px, 8vw, 96px);
+  font-weight: 900;
+  line-height: 1.15;
+  color: var(--gm-amber);
+  text-shadow:
+    0 4px 0 #b86c10,
+    0 9px 0 rgba(0, 0, 0, 0.12);
+}
+
+.gm-title span {
+  display: inline-block;
+  animation:
+    gm-title-drop 0.7s cubic-bezier(0.3, 1.6, 0.5, 1) both,
+    gm-title-bob 1.8s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.09s), calc(0.9s + var(--i) * 0.12s);
+}
+
+.gm-title span:nth-child(odd) {
+  color: #f0a23a;
+}
+
+.gm-title-space {
+  width: 0.35em;
+}
+
+.gm-lobby-lead {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--gm-dim);
+}
+
+.gm-lobby-start {
+  padding: 16px 44px;
+  font-size: 22px;
+  border-radius: 18px;
+  box-shadow: 0 6px 0 #467536;
+  animation: gm-breathe 1.6s ease-in-out infinite;
+}
+
+.gm-lobby-start:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 #467536;
+}
+
+.gm-lobby-start:disabled {
+  background: #b9b2aa;
+  box-shadow: none;
+  animation: none;
+  cursor: default;
+}
+
+.gm-lobby-rounds {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--gm-dim);
+}
+
+.gm-lobby-rounds li:not([aria-hidden]) {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #fff;
+  border: 2px solid var(--gm-line);
+  font-size: 14px;
+}
+
+.gm-lobby-rounds .gm-lobby-ai {
+  border-color: var(--gm-purple);
+  background: var(--gm-purple-soft);
+  color: var(--gm-purple);
+}
+
+.gm-lobby-note {
+  margin: 0;
+  max-width: 460px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--gm-dim);
+}
+
+/* 영수증 모양 랭킹 */
+.gm-receipt {
+  position: relative;
+  z-index: 1;
+  align-self: center;
+  transform: rotate(-2.5deg);
+  filter: drop-shadow(0 10px 14px rgba(60, 40, 20, 0.18));
+}
+
+.gm-receipt-tape {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  width: 110px;
+  height: 30px;
+  transform: translateX(-50%) rotate(3deg);
+  background: rgba(255, 236, 170, 0.75);
+  border-left: 2px dashed rgba(200, 170, 90, 0.4);
+  border-right: 2px dashed rgba(200, 170, 90, 0.4);
+  z-index: 1;
+}
+
+.gm-receipt-paper {
+  padding: 34px 26px 40px;
+  background: #fffdf8;
+  color: #2a2a2a;
+  font-family: ui-monospace, "D2Coding", Consolas, monospace;
+  font-size: 16px;
+  /* 지그재그로 뜯긴 아래쪽 */
+  --tear: 10px;
+  -webkit-mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--tear) * 2) var(--tear) repeat-x,
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--tear)) no-repeat;
+  mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--tear) * 2) var(--tear) repeat-x,
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--tear)) no-repeat;
+}
+
+.gm-receipt-paper p {
+  margin: 0;
+}
+
+.gm-receipt-shop {
+  text-align: center;
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.gm-receipt-sub {
+  text-align: center;
+  font-size: 14px;
+  color: #666;
+}
+
+.gm-receipt-meta,
+.gm-receipt-head,
+.gm-receipt-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gm-receipt-meta {
+  margin-top: 10px !important;
+  font-size: 13px;
+  color: #777;
+}
+
+.gm-receipt-paper hr {
+  margin: 12px 0;
+  border: none;
+  border-top: 1px dashed #999;
+}
+
+.gm-receipt-head {
+  font-size: 13px;
+  color: #777;
+}
+
+.gm-receipt-paper ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 0;
+}
+
+.gm-receipt-paper li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  /* 한글(대체 글씨체)과 점선 줄의 높이가 달라 영수증 길이가 바뀌지 않게, 줄 높이를 고정한다 */
+  height: 24px;
+  line-height: 24px;
+  overflow: hidden;
+}
+
+.gm-receipt-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gm-receipt-paper li:nth-child(-n + 3) {
+  font-weight: 800;
+}
+
+.gm-receipt-empty {
+  justify-content: center;
+  color: #888;
+}
+
+.gm-receipt-blank {
+  color: #c4c0b8;
+  font-weight: 400 !important;
+}
+
+.gm-receipt-total {
+  font-weight: 800;
+}
+
+/* 10명이 넘으면 순위 목록만 쪽 넘기기 */
+.gm-receipt-list {
+  animation: gm-receipt-slide 0.25s ease-out;
+}
+
+.gm-receipt-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+  font-size: 13px;
+  color: #666;
+}
+
+.gm-receipt-pager button {
+  width: 34px;
+  height: 30px;
+  border: 1px dashed #999;
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  color: #2a2a2a;
+  cursor: pointer;
+}
+
+.gm-receipt-pager button:hover:not(:disabled) {
+  background: #f1ece2;
+}
+
+.gm-receipt-pager-off {
+  visibility: hidden;
+}
+
+.gm-receipt-pager button:disabled {
+  color: #ccc;
+  border-color: #ddd;
+  cursor: default;
+}
+
+@keyframes gm-receipt-slide {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.gm-receipt-thanks {
+  margin-top: 16px !important;
+  text-align: center;
+  font-size: 13px;
+  color: #777;
+}
+
+.gm-receipt-barcode {
+  justify-content: center;
+  margin-top: 14px;
+  height: 48px;
+}
+
+@keyframes gm-title-drop {
+  0% {
+    transform: translateY(-120px) scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: translateY(10px) scale(1.1, 0.9);
+    opacity: 1;
+  }
+  80% {
+    transform: translateY(-6px) scale(0.97, 1.03);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes gm-title-bob {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -8px;
+  }
+}
+
+@keyframes gm-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-6deg);
+  }
+  50% {
+    transform: translateY(-14px) rotate(6deg);
+  }
+}
+
+@keyframes gm-breathe {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.05;
+  }
+}
+
+@media (max-width: 1000px) {
+  .gm-lobby {
+    grid-template-columns: 1fr;
+    padding: 64px 16px 24px;
+  }
+  .gm-lobby-main {
+    order: -1;
+  }
+  .gm-receipt {
+    justify-self: center;
+    width: min(400px, 100%);
+  }
+}
+
 /* 좁은 화면: 세로로 쌓는다 */
 @media (max-width: 1000px) {
   .gm-page {
@@ -1195,5 +1834,8 @@
   }
   .gm-topbar {
     flex-wrap: wrap;
+  }
+  .gm-final {
+    grid-template-columns: 1fr;
   }
 }

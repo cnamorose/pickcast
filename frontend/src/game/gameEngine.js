@@ -5,6 +5,7 @@
 // 미리 포장(AI 라운드): "곧 들어올 주문" 카드 고르기 → 박스 접기 → 물건 넣기 → 테이프 → 미리 포장 선반에 둔다.
 //   그 카테고리 주문을 고르면 선반의 상자를 작업대로 가져와 송장만 붙이면 발송된다 (보너스 score_instant).
 // 주문은 order_wait_seconds 안에 작업대로 가져오지 않으면 취소된다 (작업대에 올린 주문은 기다려 준다).
+// 더 들어올 주문이 없고 들어온 주문을 모두 처리하면 라운드가 끝나고, 남은 시간은 점수(score_time_left)로 바꾼다.
 
 // 한 라운드의 주문(실제 손님의 구매) 목록: 시각 순서, 번호는 1부터
 export function ordersOf(round) {
@@ -24,6 +25,8 @@ export function createRound() {
     bench: null, // 작업대: {kind: order | pre, orderId | customer, category, folds, placed, tapes, fromShelf}
     boxes: {}, // 미리 포장한 상자: 카테고리별 개수
     usedCards: [], // 이미 미리 포장한 손님 (같은 손님 카드는 다시 띄우지 않는다)
+    cards: [], // 떠 있는 "곧 들어올 주문" 카드 (trackCards): {customer, category, probability, event, since, leftAt}
+    endedAt: null, // 마지막 주문까지 처리해 라운드가 끝난 시각
     shipped: 0,
     instant: 0, // 미리 포장한 상자로 발송한 주문
     canceled: 0,
@@ -69,20 +72,61 @@ export function customerAt(customer, t) {
   return { status: "inside", step: customer.steps[index], index };
 }
 
-// AI "곧 들어올 주문" 카드: 접속 중 손님의 가장 유력한 후보 상품 구매 확률이 기준 이상이면 (확률 높은 순)
-export function forecastCards(round, state, rules) {
+// 손님의 지금 가장 유력한 후보 상품 (없으면 null)
+function bestCandidate(step) {
+  let best = null;
+  for (const c of step.candidates) if (!best || c.probability > best.probability) best = c;
+  return best;
+}
+
+// AI "곧 들어올 주문" 카드를 갱신한다.
+// 접속 중 손님의 가장 유력한 후보 구매 확률이 기준 이상이 되면 카드가 뜨고, 한번 뜬 카드는 그 손님이 사거나 나갈 때까지
+// 자리를 지킨다 (확률과 상품만 바뀐다). 사면 카드는 없어지고(주문으로 들어옴), 안 사고 나가면 leftAt을 적어 잠깐 보여준다.
+export function trackCards(round, state, rules, leftSeconds = 1.6) {
+  const byId = new Map(round.customers.map((c) => [c.id, c]));
   const cards = [];
+  const shown = new Set();
+  for (const card of state.cards) {
+    shown.add(card.customer);
+    if (card.leftAt != null) {
+      if (state.t - card.leftAt < leftSeconds) cards.push(card);
+      continue;
+    }
+    const at = customerAt(byId.get(card.customer), state.t);
+    if (at.status === "left") {
+      cards.push({ ...card, leftAt: state.t });
+      continue;
+    }
+    if (at.step.event === "transaction") continue; // 샀다: 주문 목록으로
+    const best = bestCandidate(at.step);
+    cards.push(best ? { ...card, category: best.category, probability: best.probability, event: at.step.event } : card);
+  }
   for (const customer of round.customers) {
-    if (state.usedCards.includes(customer.id)) continue;
+    if (shown.has(customer.id) || state.usedCards.includes(customer.id)) continue;
     const at = customerAt(customer, state.t);
     if (at.status !== "inside" || at.step.event === "transaction") continue;
-    let best = null;
-    for (const c of at.step.candidates) if (!best || c.probability > best.probability) best = c;
+    const best = bestCandidate(at.step);
     if (best && best.probability >= rules.forecast_threshold) {
-      cards.push({ customer: customer.id, category: best.category, probability: best.probability, event: at.step.event });
+      cards.push({ customer: customer.id, category: best.category, probability: best.probability, event: at.step.event, since: state.t, leftAt: null });
     }
   }
-  return cards.sort((a, b) => b.probability - a.probability);
+  const same =
+    cards.length === state.cards.length &&
+    cards.every((c, i) => {
+      const o = state.cards[i];
+      return o.customer === c.customer && o.category === c.category && o.probability === c.probability && o.event === c.event && o.leftAt === c.leftAt;
+    });
+  return same ? state : { ...state, cards };
+}
+
+// 이 라운드에 더 들어올 주문이 없고 들어온 주문을 모두 처리(발송 또는 취소)했는지
+export function allOrdersDone(state, orders) {
+  return state.nextOrder >= orders.length && state.orders.every((o) => o.status === "shipped" || o.status === "canceled");
+}
+
+// 마지막 주문까지 처리해 라운드를 끝낸다 (남은 시간은 점수로)
+export function finishRound(state) {
+  return state.endedAt == null ? { ...state, endedAt: state.t } : state;
 }
 
 // 지금 작업대에서 할 일: pick(고르기) | fold | place | tape | label(송장 붙이기, 주문 포장일 때)
@@ -113,10 +157,11 @@ export function pickOrder(state, orderId, rules) {
 
 // "곧 들어올 주문" 카드를 골라 미리 포장을 시작한다
 export function pickCard(state, card) {
-  if (state.bench || state.usedCards.includes(card.customer)) return state;
+  if (state.bench || state.usedCards.includes(card.customer) || card.leftAt != null) return state;
   return {
     ...state,
     usedCards: [...state.usedCards, card.customer],
+    cards: state.cards.filter((c) => c.customer !== card.customer),
     bench: { kind: "pre", customer: card.customer, category: card.category, folds: 0, placed: false, tapes: 0, fromShelf: false },
   };
 }
@@ -165,6 +210,9 @@ export function score(state, rules) {
   const leftBoxes = Object.values(state.boxes).reduce((a, b) => a + b, 0);
   const unfinished = state.orders.filter((o) => o.status === "waiting" || o.status === "packing").length;
   const waits = state.orders.filter((o) => o.status === "shipped").map((o) => o.shippedAt - o.t);
+  // 일찍 끝냈으면 남은 1초마다 점수 (초 단위로 내림)
+  const timeLeft = state.endedAt == null ? 0 : Math.floor(rules.round_seconds - state.endedAt);
+  const timeBonus = timeLeft * rules.score_time_left;
   return {
     shipped: state.shipped,
     instant: state.instant,
@@ -172,12 +220,15 @@ export function score(state, rules) {
     unfinished,
     leftBoxes,
     prepacked: state.prepacked,
+    timeLeft,
+    timeBonus,
     averageWait: waits.length ? waits.reduce((a, b) => a + b, 0) / waits.length : null,
     points:
       state.shipped * rules.score_sold +
       state.instant * rules.score_instant +
       state.canceled * rules.score_missed +
-      leftBoxes * rules.score_left_box,
+      leftBoxes * rules.score_left_box +
+      timeBonus,
   };
 }
 

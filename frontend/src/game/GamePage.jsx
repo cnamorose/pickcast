@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { fetchGame } from "../api/game";
+import { fetchGame, fetchScores, postScore } from "../api/game";
 import {
   advance,
+  allOrdersDone,
   attachLabel,
   clickBox,
   createRound,
-  forecastCards,
+  customerAt,
+  finishRound,
   nextStep,
   ordersOf,
   pickCard,
@@ -14,6 +16,7 @@ import {
   placeItem,
   score,
   stars,
+  trackCards,
 } from "./gameEngine";
 import "./game.css";
 
@@ -27,14 +30,18 @@ const FACES = ["🧑", "👩", "👨", "🧒", "👵", "👱‍♀️", "🧔", 
 const CARD_ACTION = { view: "보는 중", addtocart: "🛒 장바구니에 담음" };
 const COUNTDOWN = 3;
 const FLASH_SECONDS = 1.6;
-const SHOWN_CARDS = 4;
+const SHOWN_CARDS = 5;
+const SHOWN_UNKNOWN = 8;
+const SHOWN_RANKS = 10;
+const RECEIPT_SCORES = 50; // 영수증 랭킹은 50위(5쪽)까지 불러온다 (서버 limit 최대값)
+const NICKNAME_LENGTH = 10; // 서버(game_api.py)와 같은 닉네임 최대 길이
 const DROP_MARGIN = 40; // 박스 둘레 이만큼(px) 안에 놓아도 넣은 것으로 본다
 
 export default function GamePage() {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
-  // intro → round-intro → countdown → play → round-result → (2라운드) round-intro … → round-result(끝 화면)
-  const [phase, setPhase] = useState("intro");
+  // lobby(게임 메인) → intro → round-intro → countdown → play → round-result → (2라운드) round-intro … → round-result(끝 화면)
+  const [phase, setPhase] = useState("lobby");
   const [roundIndex, setRoundIndex] = useState(0);
   const [count, setCount] = useState(COUNTDOWN);
   const [game, setGame] = useState(null);
@@ -92,10 +99,14 @@ export default function GamePage() {
     let frame;
     const tick = (now) => {
       const t = Math.min(data.rules.round_seconds, (now - startedAt.current) / 1000);
-      const next = advance(gameRef.current, orders, data.rules, t);
+      let next = advance(gameRef.current, orders, data.rules, t);
+      if (round.ai) next = trackCards(round, next, data.rules, FLASH_SECONDS);
+      // 마지막 주문까지 처리하면 바로 끝낸다 (남은 시간은 점수로)
+      const done = allOrdersDone(next, orders);
+      if (done) next = finishRound(next);
       gameRef.current = next;
       setGame(next);
-      if (t >= data.rules.round_seconds) {
+      if (done || t >= data.rules.round_seconds) {
         setDrag(null);
         setResults((list) => [...list, { ai: round.ai, orders: orders.length, ...score(next, data.rules) }]);
         setPhase("round-result");
@@ -164,6 +175,19 @@ export default function GamePage() {
     setDrag({ kind, category, x: e.clientX, y: e.clientY });
   }
 
+  // 게임 메인으로: 진행 중이던 라운드와 결과는 버린다
+  function goLobby() {
+    gameRef.current = null;
+    setGame(null);
+    setDrag(null);
+    setResults([]);
+    setRoundIndex(0);
+    setPhase("lobby");
+  }
+
+  if (phase === "lobby") {
+    return <Lobby ready={Boolean(data)} error={error} onStart={() => setPhase("intro")} />;
+  }
   if (error) {
     return (
       <div className="gm-page gm-page-center">
@@ -186,16 +210,17 @@ export default function GamePage() {
   const state = game ?? createRound();
   const now = score(state, rules);
   const step = nextStep(state, rules);
-  const cards = round.ai ? forecastCards(round, state, rules) : [];
+  const cards = round.ai ? state.cards : [];
+  const shoppers = round.customers.filter((c) => customerAt(c, state.t).status === "inside").map((c) => c.id);
   const shownOops = oops && state.t - oops.at < FLASH_SECONDS ? oops : null;
   const benchOrder = state.bench?.kind === "order" ? state.orders.find((o) => o.id === state.bench.orderId) : null;
 
   return (
     <div className={drag ? "gm-page gm-dragging" : "gm-page"}>
       <header className="gm-topbar">
-        <Link to="/" className="gm-back" aria-label="처음으로">
+        <button className="gm-back" onClick={goLobby} aria-label="게임 메인으로">
           ←
-        </Link>
+        </button>
         <h1>📦 판매자의 하루</h1>
         <span className={round.ai ? "gm-round gm-round-ai" : "gm-round"}>
           {roundIndex + 1}라운드 · {round.ai ? "🤖 AI와 함께" : "AI 없이"}
@@ -217,6 +242,7 @@ export default function GamePage() {
           state={state}
           rules={rules}
           cards={cards}
+          shoppers={shoppers}
           onPickOrder={(id) => act((s) => pickOrder(s, id, rules))}
           onPickCard={(card) => act((s) => pickCard(s, card))}
         />
@@ -250,7 +276,7 @@ export default function GamePage() {
         <RoundResult index={roundIndex} result={results[roundIndex]} nextAi={data.rounds[roundIndex + 1].ai} onNext={() => openRound(roundIndex + 1)} />
       )}
       {phase === "round-result" && roundIndex + 1 === data.rounds.length && results.length === data.rounds.length && (
-        <Final results={results} rules={rules} onRetry={restart} />
+        <Final results={results} rules={rules} onRetry={restart} onLobby={goLobby} />
       )}
     </div>
   );
@@ -261,7 +287,7 @@ function labelOf(data, key) {
 }
 
 // 왼쪽: AI 예측(곧 들어올 주문)과 들어온 주문
-function OrderPanel({ round, state, rules, cards, onPickOrder, onPickCard }) {
+function OrderPanel({ round, state, rules, cards, shoppers, onPickOrder, onPickCard }) {
   const open = state.orders.filter((o) => o.status === "waiting" || o.status === "packing");
   const canceled = state.log.filter((n) => n.kind === "canceled" && state.t - n.t < FLASH_SECONDS * 1.5);
   const fresh = new Set(state.log.filter((n) => n.kind === "order" && state.t - n.t < FLASH_SECONDS).map((n) => n.orderId));
@@ -275,24 +301,51 @@ function OrderPanel({ round, state, rules, cards, onPickOrder, onPickCard }) {
         </div>
         {round.ai ? (
           <ul>
-            {cards.slice(0, SHOWN_CARDS).map((card) => (
-              <li key={card.customer}>
-                <button className="gm-card" onClick={() => onPickCard(card)} disabled={busy}>
-                  <span className="gm-card-face">{FACES[card.customer % FACES.length]}</span>
-                  <span className="gm-card-text">
-                    <b>
-                      {ICON[card.category]} 살 확률 {Math.round(card.probability * 100)}%
-                    </b>
-                    <small>{CARD_ACTION[card.event] ?? ""}</small>
-                  </span>
-                  <span className="gm-card-go">미리 포장</span>
-                </button>
-              </li>
-            ))}
+            {cards.slice(0, SHOWN_CARDS).map((card) =>
+              card.leftAt != null ? (
+                <li key={card.customer}>
+                  <div className="gm-card gm-card-left">
+                    <span className="gm-card-face">{FACES[card.customer % FACES.length]}</span>
+                    <span className="gm-card-text">
+                      <b>😶 그냥 나갔어요</b>
+                      <small>AI 예측이 늘 맞지는 않아요</small>
+                    </span>
+                  </div>
+                </li>
+              ) : (
+                <li key={card.customer}>
+                  <button className="gm-card" onClick={() => onPickCard(card)} disabled={busy}>
+                    <span className="gm-card-face">{FACES[card.customer % FACES.length]}</span>
+                    <span className="gm-card-text">
+                      <b>
+                        {ICON[card.category]} 살 확률 {Math.round(card.probability * 100)}%
+                      </b>
+                      <small>{CARD_ACTION[card.event] ?? ""}</small>
+                    </span>
+                    <span className="gm-card-go">미리 포장</span>
+                  </button>
+                </li>
+              )
+            )}
+            {cards.length > SHOWN_CARDS && <li className="gm-empty">외 {cards.length - SHOWN_CARDS}명</li>}
             {cards.length === 0 && <li className="gm-empty">살 것 같은 손님을 찾는 중…</li>}
           </ul>
         ) : (
-          <p className="gm-forecast-none">AI 예측이 없어요. 주문이 들어와야 알 수 있어요.</p>
+          <div className="gm-unknown">
+            <p>
+              접속 중 손님 <b>{shoppers.length}명</b> · 누가 살지 몰라요
+            </p>
+            <div className="gm-unknown-faces" aria-hidden="true">
+              {shoppers.slice(0, SHOWN_UNKNOWN).map((id) => (
+                <span key={id}>
+                  {FACES[id % FACES.length]}
+                  <i>❓</i>
+                </span>
+              ))}
+              {shoppers.length > SHOWN_UNKNOWN && <small>+{shoppers.length - SHOWN_UNKNOWN}</small>}
+            </div>
+            <small className="gm-unknown-note">AI 예측이 없어서, 주문이 들어와야 알 수 있어요</small>
+          </div>
         )}
       </div>
 
@@ -553,8 +606,9 @@ function Intro({ rules, onStart }) {
           <li>
             <b>3</b>
             <span>
-              <strong>{rules.round_seconds}초씩 두 번</strong> 해요. 1라운드는 <strong>AI 없이</strong>, 2라운드는 <strong>AI와 함께</strong>
-              예요. 끝나면 두 라운드를 비교해요.
+              <strong>두 라운드</strong>를 해요 (각 최대 {rules.round_seconds}초). 1라운드는 <strong>AI 없이</strong>, 2라운드는{" "}
+              <strong>AI와 함께</strong>예요. 마지막 주문까지 처리하면 라운드가 끝나고, 남은 시간은 1초에 {rules.score_time_left}점이에요.
+              끝나면 두 라운드를 비교하고 랭킹에 올려요.
             </span>
           </li>
         </ol>
@@ -592,9 +646,9 @@ function RoundIntro({ index, ai, rules, onStart }) {
           </>
         ) : (
           <p className="gm-modal-lead">
-            주문이 들어와야 무엇을 포장할지 알 수 있어요. 주문이 몰리면 바빠져요!
+            손님들이 쇼핑몰에 접속해 있지만, 누가 무엇을 살지는 몰라요.
             <br />
-            주문을 눌러 포장해 보세요.
+            주문이 들어와야 포장할 수 있어요. 주문이 몰리면 바빠져요!
           </p>
         )}
         <button className="gm-start" onClick={onStart}>
@@ -627,6 +681,10 @@ function RoundResult({ index, result, nextAi, onNext }) {
             <span>손님이 기다린 평균 시간</span>
             <b>{waitText(result.averageWait)}</b>
           </li>
+          <li>
+            <span>일찍 끝낸 보너스</span>
+            <b>{result.timeLeft > 0 ? `${result.timeLeft}초 남음 · +${result.timeBonus}점` : "없음"}</b>
+          </li>
         </ul>
         <button className="gm-start" onClick={onNext}>
           ▶ 다음: {index + 2}라운드 {nextAi ? "🤖 AI와 함께" : "AI 없이"}
@@ -640,8 +698,26 @@ function waitText(seconds) {
   return seconds == null ? "-" : `${seconds.toFixed(1)}초`;
 }
 
-// 끝 화면: 두 라운드 비교
-function Final({ results, rules, onRetry }) {
+
+// 두 라운드 차이 중 좋아진 것만 한 줄씩 (AI 라운드가 나빠졌으면 빈 목록)
+function highlights(without, withAi) {
+  const lines = [];
+  if (without.points > 0 && withAi.points > without.points) {
+    lines.push(`점수 ${(withAi.points / without.points).toFixed(1)}배`);
+  } else if (withAi.points > without.points) {
+    lines.push(`점수 ${without.points.toLocaleString()} → ${withAi.points.toLocaleString()}점`);
+  }
+  if (withAi.canceled < without.canceled) lines.push(`취소 ${without.canceled}건 → ${withAi.canceled}건`);
+  if (without.averageWait != null && withAi.averageWait != null && withAi.averageWait < without.averageWait) {
+    const drop = Math.round((1 - withAi.averageWait / without.averageWait) * 100);
+    if (drop > 0) lines.push(`손님 대기 ${drop}% ↓`);
+  }
+  if (withAi.instant > 0) lines.push(`미리 포장으로 ${withAi.instant}건 바로 발송`);
+  return lines;
+}
+
+// 끝 화면: 두 라운드 비교와 랭킹
+function Final({ results, rules, onRetry, onLobby }) {
   const [without, withAi] = results;
   const rows = [
     ["점수", `${without.points.toLocaleString()}점`, `${withAi.points.toLocaleString()}점`],
@@ -649,56 +725,279 @@ function Final({ results, rules, onRetry }) {
     ["미리 포장한 상자로 발송", `${without.instant}건`, `${withAi.instant}건`],
     ["늦어서 취소", `${without.canceled}건`, `${withAi.canceled}건`],
     ["손님이 기다린 평균 시간", waitText(without.averageWait), waitText(withAi.averageWait)],
+    ["일찍 끝낸 보너스", `${without.timeBonus}점`, `${withAi.timeBonus}점`],
   ];
-  const better = withAi.points / withAi.orders > without.points / without.orders;
+  const lines = highlights(without, withAi);
   const count = stars(withAi.points, withAi.orders, rules);
   return (
     <div className="gm-overlay" role="dialog" aria-modal="true" aria-labelledby="gm-final-title">
       <div className="gm-modal gm-result gm-final">
-        <h2 id="gm-final-title">영업 끝! 두 라운드 비교</h2>
-        <table className="gm-compare">
-          <thead>
-            <tr>
-              <th />
-              <th>1라운드 AI 없이</th>
-              <th>2라운드 🤖 AI와 함께</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(([label, a, b]) => (
-              <tr key={label}>
-                <th>{label}</th>
-                <td>{a}</td>
-                <td>{b}</td>
+        <div className="gm-final-main">
+          <h2 id="gm-final-title">영업 끝! 두 라운드 비교</h2>
+          {lines.length > 0 ? (
+            <ul className="gm-highlights">
+              {lines.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="gm-final-message">이번엔 차이가 작았어요. 한가할 때 🔮 카드를 눌러 미리 포장해 보세요!</p>
+          )}
+          <table className="gm-compare">
+            <thead>
+              <tr>
+                <th />
+                <th>1라운드 AI 없이</th>
+                <th>2라운드 🤖 AI와 함께</th>
               </tr>
+            </thead>
+            <tbody>
+              {rows.map(([label, a, b]) => (
+                <tr key={label}>
+                  <th>{label}</th>
+                  <td>{a}</td>
+                  <td>{b}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="gm-stars" aria-label={`AI와 함께 라운드 별 ${count}개`}>
+            {[0, 1, 2].map((i) => (
+              <span key={i} className={i < count ? "gm-star-on" : undefined}>
+                ★
+              </span>
             ))}
-          </tbody>
-        </table>
-        <div className="gm-stars" aria-label={`AI와 함께 라운드 별 ${count}개`}>
-          {[0, 1, 2].map((i) => (
-            <span key={i} className={i < count ? "gm-star-on" : undefined}>
-              ★
-            </span>
-          ))}
+          </div>
+          <p className="gm-result-note">
+            판매자는 손님 한 명 한 명의 클릭을 다 지켜볼 수 없어요. AI는 손님이 보고 담는 행동으로 "곧 주문할 손님"을 미리 알려줘서,
+            주문이 들어오기 전에 준비할 수 있게 해 줘요. 이게 구매 예측 모델이 필요한 이유예요.
+          </p>
+          <div className="gm-result-buttons">
+            <button className="gm-start" onClick={onRetry}>
+              ↻ 다시 하기
+            </button>
+            <button className="gm-home" onClick={onLobby}>
+              게임 메인으로
+            </button>
+          </div>
         </div>
-        <p className="gm-final-message">
-          {better
-            ? "AI가 알려준 주문을 미리 포장해 두니, 주문이 몰려도 덜 허둥댔죠?"
-            : "이번엔 차이가 작았어요. 한가할 때 🔮 카드를 눌러 미리 포장해 보세요!"}
-        </p>
-        <p className="gm-result-note">
-          판매자는 손님 한 명 한 명의 클릭을 다 지켜볼 수 없어요. AI는 손님이 보고 담는 행동으로 "곧 주문할 손님"을 미리 알려줘서,
-          주문이 들어오기 전에 준비할 수 있게 해 줘요. 이게 구매 예측 모델이 필요한 이유예요.
-        </p>
-        <div className="gm-result-buttons">
-          <button className="gm-start" onClick={onRetry}>
-            ↻ 다시 하기
-          </button>
-          <Link to="/" className="gm-home">
-            처음으로
-          </Link>
-        </div>
+        <Ranking round1={without.points} round2={withAi.points} />
       </div>
     </div>
+  );
+}
+
+// 랭킹: 닉네임으로 두 라운드 합계 점수를 등록하고 TOP 10을 본다 (서버 DB, GET/POST /game/scores)
+function Ranking({ round1, round2 }) {
+  const [scores, setScores] = useState(null);
+  const [nickname, setNickname] = useState("");
+  const [saved, setSaved] = useState(null); // {id, rank}
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState(null);
+  const total = round1 + round2;
+
+  useEffect(() => {
+    fetchScores()
+      .then((body) => setScores(body.scores))
+      .catch(() => setError("랭킹을 불러오지 못했어요."));
+  }, []);
+
+  async function submit(e) {
+    e.preventDefault();
+    const name = nickname.trim();
+    if (!name || sending || saved) return;
+    setSending(true);
+    setError(null);
+    try {
+      const body = await postScore(name, round1, round2);
+      setSaved({ id: body.id, rank: body.rank });
+      setScores(body.scores);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <section className="gm-ranking" aria-label="랭킹">
+      <h3>🏆 랭킹</h3>
+      <p className="gm-ranking-total">
+        내 점수 <b>{total.toLocaleString()}점</b>
+        <small>1라운드 + 2라운드</small>
+      </p>
+      {saved ? (
+        <p className="gm-ranking-done">
+          {saved.rank}위로 등록했어요! {saved.rank > SHOWN_RANKS && "(TOP 10 밖)"}
+        </p>
+      ) : (
+        <form className="gm-ranking-form" onSubmit={submit}>
+          <input
+            value={nickname}
+            onChange={(e) => setNickname(e.target.value)}
+            maxLength={NICKNAME_LENGTH}
+            placeholder="닉네임 (10자까지)"
+            aria-label="닉네임"
+          />
+          <button className="gm-start" type="submit" disabled={!nickname.trim() || sending}>
+            {sending ? "등록 중…" : "등록"}
+          </button>
+        </form>
+      )}
+      {error && <p className="gm-ranking-error">{error}</p>}
+      <ol className="gm-ranking-list">
+        {scores?.map((s) => (
+          <li key={s.id} className={saved?.id === s.id ? "gm-ranking-me" : undefined}>
+            <span className="gm-ranking-rank">{s.rank}</span>
+            <span className="gm-ranking-name">{s.nickname}</span>
+            <span className="gm-ranking-points">{s.total.toLocaleString()}</span>
+          </li>
+        ))}
+        {scores?.length === 0 && <li className="gm-empty">아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!</li>}
+        {!scores && !error && <li className="gm-empty">불러오는 중…</li>}
+      </ol>
+    </section>
+  );
+}
+
+// 게임 메인 화면: 통통 튀는 제목, 왼쪽에 영수증 모양 랭킹, 시작 버튼
+const TITLE = "판매자의 하루";
+// 배경 장식: [아이콘, 위(%), 왼쪽(%)]
+const LOBBY_DECO = [
+  ["📦", 14, 42],
+  ["🛍️", 22, 88],
+  ["📦", 72, 46],
+  ["🏷️", 80, 90],
+  ["📦", 48, 94],
+  ["🚚", 86, 64],
+];
+
+function Lobby({ ready, error, onStart }) {
+  return (
+    <div className="gm-page gm-lobby">
+      <Link to="/" className="gm-back gm-lobby-back" aria-label="처음으로">
+        ←
+      </Link>
+      <div className="gm-lobby-deco" aria-hidden="true">
+        {LOBBY_DECO.map(([icon, top, left], i) => (
+          <span key={i} style={{ "--i": i, top: `${top}%`, left: `${left}%` }}>
+            {icon}
+          </span>
+        ))}
+      </div>
+      <Receipt />
+      <main className="gm-lobby-main">
+        <p className="gm-lobby-kicker">PICKCAST 미니게임</p>
+        <h1 className="gm-title" aria-label={TITLE}>
+          {[...TITLE].map((ch, i) => (
+            <span key={i} className={ch === " " ? "gm-title-space" : undefined} style={{ "--i": i }} aria-hidden="true">
+              {ch}
+            </span>
+          ))}
+        </h1>
+        <p className="gm-lobby-lead">📦 혼자 운영하는 쇼핑몰의 바쁜 하루</p>
+        <button className="gm-start gm-lobby-start" onClick={onStart} disabled={!ready}>
+          {ready ? "▶ 게임 시작" : error ? "게임을 불러오지 못했어요" : "쇼핑몰 문을 여는 중…"}
+        </button>
+        {error && <p className="gm-ranking-error">{error}</p>}
+        <ol className="gm-lobby-rounds">
+          <li>
+            <b>1라운드</b> AI 없이
+          </li>
+          <li aria-hidden="true">→</li>
+          <li className="gm-lobby-ai">
+            <b>2라운드</b> 🤖 AI와 함께
+          </li>
+        </ol>
+        <p className="gm-lobby-note">실제 손님 기록으로 만든 주문을 포장해 보고, AI 예측이 있을 때와 없을 때를 비교해 보세요.</p>
+      </main>
+    </div>
+  );
+}
+
+// 영수증 모양 랭킹 (생김새만 영수증). 한 쪽에 10명, 10명이 넘으면 아래 화살표로 다음 쪽을 넘긴다.
+function Receipt() {
+  const [scores, setScores] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [page, setPage] = useState(0);
+
+  useEffect(() => {
+    fetchScores(RECEIPT_SCORES)
+      .then((body) => setScores(body.scores))
+      .catch(() => setFailed(true));
+  }, []);
+
+  const pages = Math.max(1, Math.ceil((scores?.length ?? 0) / SHOWN_RANKS));
+  const shown = scores?.slice(page * SHOWN_RANKS, (page + 1) * SHOWN_RANKS) ?? [];
+  const filled = Math.max(shown.length, 1); // 안내 문구가 있으면 그 줄도 한 줄로 친다
+  const firstRank = page * SHOWN_RANKS + 1;
+
+  const now = new Date();
+  const stamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")} ${String(
+    now.getHours()
+  ).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+
+  return (
+    <aside className="gm-receipt" aria-label="랭킹">
+      <span className="gm-receipt-tape" aria-hidden="true" />
+      <div className="gm-receipt-paper">
+        <p className="gm-receipt-shop">PICKCAST SHOP</p>
+        <p className="gm-receipt-sub">판매자의 하루 · 랭킹표</p>
+        <p className="gm-receipt-meta">
+          <span>{stamp}</span>
+          <span>POS 01</span>
+        </p>
+        <hr />
+        <p className="gm-receipt-head">
+          <span>순위</span>
+          <span>닉네임</span>
+          <span>점수</span>
+        </p>
+        <hr />
+        <ol key={page} className="gm-receipt-list">
+          {shown.map((s) => (
+            <li key={s.id}>
+              <span>{String(s.rank).padStart(2, "0")}</span>
+              <span className="gm-receipt-name">{s.nickname}</span>
+              <span>{s.total.toLocaleString()}</span>
+            </li>
+          ))}
+          {scores?.length === 0 && <li className="gm-receipt-empty">아직 기록이 없어요</li>}
+          {!scores && !failed && <li className="gm-receipt-empty">불러오는 중…</li>}
+          {failed && <li className="gm-receipt-empty">랭킹을 불러오지 못했어요</li>}
+          {/* 빈 순위 줄을 채워 영수증 길이를 늘 10줄로 */}
+          {Array.from({ length: Math.max(0, SHOWN_RANKS - filled) }, (_, i) => (
+            <li key={`blank-${i}`} className="gm-receipt-blank" aria-hidden="true">
+              <span>{String(firstRank + filled + i).padStart(2, "0")}</span>
+              <span className="gm-receipt-name">··········</span>
+              <span>-</span>
+            </li>
+          ))}
+        </ol>
+        {/* 한 쪽뿐이어도 자리는 남겨 영수증 길이를 고정한다 */}
+        <div className={pages > 1 ? "gm-receipt-pager" : "gm-receipt-pager gm-receipt-pager-off"} aria-hidden={pages <= 1}>
+          <button onClick={() => setPage((p) => p - 1)} disabled={page === 0 || pages <= 1} aria-label="이전 순위">
+            ◀
+          </button>
+          <span>
+            {firstRank}~{firstRank + SHOWN_RANKS - 1}위 · {page + 1}/{pages}
+          </span>
+          <button onClick={() => setPage((p) => p + 1)} disabled={page >= pages - 1} aria-label="다음 순위">
+            ▶
+          </button>
+        </div>
+        <hr />
+        <p className="gm-receipt-total">
+          <span>기록</span>
+          <span>{scores ? `${scores.length}${scores.length >= RECEIPT_SCORES ? "+" : ""}명` : "-"}</span>
+        </p>
+        <p className="gm-receipt-thanks">*** 오늘도 수고했어요 ***</p>
+        <div className="gm-barcode gm-receipt-barcode" aria-hidden="true">
+          {Array.from({ length: 38 }, (_, i) => (
+            <i key={i} style={{ width: `${(i * 7) % 3 + 1}px`, opacity: i % 2 ? 0 : 1 }} />
+          ))}
+        </div>
+      </div>
+    </aside>
   );
 }
