@@ -1,0 +1,767 @@
+/* 시작 화면. 왼쪽(1): 어두운 바탕 위 질문·예시 손님·큰 숫자 / 오른쪽(2): 밝은 바탕 위 메뉴 카드 4개.
+   넓은 화면에서는 화면 높이에 딱 맞춰 스크롤이 생기지 않게 한다. 색은 styles.css의 팔레트 변수를 쓴다. */
+.start-page {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(380px, 1fr) 1.7fr;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+/* ---------- 왼쪽 ---------- */
+.start-intro {
+  background: linear-gradient(160deg, #15191e 0%, #262a3d 60%, #2b3324 100%);
+  color: #fff;
+  padding: 36px 40px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 22px;
+  min-height: 0;
+}
+
+.start-intro-top {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.start-eyebrow {
+  font-size: 12px;
+  letter-spacing: 1.5px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.start-intro h1 {
+  margin: 0;
+  font-size: 46px;
+  font-weight: 800;
+  letter-spacing: -1.5px;
+  line-height: 1.15;
+}
+
+.start-lead {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.6;
+  color: #cfc9ea;
+}
+
+/* 예시 손님: 행동이 한 줄씩 켜지고 아래 막대가 살 확률을 따라 움직인다 */
+.start-example {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 20px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.start-example-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.start-example-head img {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: #fff;
+}
+
+.start-example-head small {
+  display: block;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.start-example-head strong {
+  font-size: 15px;
+}
+
+.start-example-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.start-example-steps li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 7px 10px;
+  border-radius: 12px;
+  font-size: 14px;
+  opacity: 0.18;
+  transform: translateX(-6px);
+  transition: opacity 0.4s, transform 0.4s, background 0.4s;
+}
+
+.start-example-steps li.is-on {
+  opacity: 1;
+  transform: none;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.start-example-icon {
+  font-size: 17px;
+}
+
+.start-example-text {
+  font-weight: 600;
+}
+
+.start-example-steps em {
+  margin-left: auto;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 700;
+  color: #cfc9ea;
+}
+
+.start-example-steps li.is-on em {
+  animation: start-pop 0.45s ease-out;
+}
+
+.start-example-steps em.is-hit {
+  color: #a9d18e;
+}
+
+.start-example-meter {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.start-example-bar {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.start-example-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #8f85d0, #c9b8ff);
+  transition: width 0.8s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.start-example-meter b {
+  font-size: 18px;
+  color: #fff;
+  text-align: right;
+}
+
+.start-example-meter.is-bought .start-example-bar i {
+  background: linear-gradient(90deg, #7a9663, #a9d18e);
+}
+
+@keyframes start-pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* 큰 숫자 3개 */
+.start-intro-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.start-numbers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.start-numbers li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.start-numbers b {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.start-numbers small {
+  font-size: 16px;
+  margin-left: 2px;
+  color: #cfc9ea;
+}
+
+.start-numbers span {
+  font-size: 12px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.start-source {
+  margin: 0;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+/* ---------- 오른쪽: 카드 4개 (2×2) ---------- */
+.start-menu {
+  background: var(--bg-soft);
+  padding: 32px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 440px));
+  gap: 20px;
+  align-content: center;
+  min-height: 0;
+}
+
+/* 카드 전체를 누를 수 있다 */
+.start-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 18px 22px 20px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: #fff;
+  color: var(--ink);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  min-height: 0;
+  box-shadow: 0 1px 4px rgba(21, 25, 30, 0.06);
+  transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s;
+  animation: start-card-in 0.5s ease-out both;
+}
+
+.start-card:nth-child(2) {
+  animation-delay: 0.08s;
+}
+
+.start-card:nth-child(3) {
+  animation-delay: 0.16s;
+}
+
+.start-card:nth-child(4) {
+  animation-delay: 0.24s;
+}
+
+@keyframes start-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+.start-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 30px rgba(21, 25, 30, 0.12);
+}
+
+.start-card:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* 카드 위 작은 움직임 칸 */
+.start-show {
+  flex: 1;
+  min-height: 90px;
+  border-radius: 14px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.25s;
+}
+
+.start-card:hover .start-show {
+  transform: scale(1.03);
+}
+
+.start-card-ink .start-show {
+  background: #eef0ea;
+}
+
+.start-card-accent .start-show {
+  background: var(--accent-soft);
+}
+
+.start-card-green .start-show {
+  background: var(--green-soft);
+}
+
+.start-card-warn .start-show {
+  background: var(--warn-soft);
+}
+
+.start-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.start-card-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.start-card h2 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.start-card-first {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--accent);
+  border-radius: 999px;
+  padding: 3px 10px;
+  animation: start-nudge 2.4s ease-in-out infinite;
+}
+
+@keyframes start-nudge {
+  0%,
+  70%,
+  100% {
+    transform: none;
+  }
+  80% {
+    transform: translateY(-3px);
+  }
+  90% {
+    transform: translateY(1px);
+  }
+}
+
+.start-card p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.start-card-top {
+  align-self: flex-start;
+  font-size: 13px;
+  background: var(--green-soft);
+  color: var(--green-ink);
+  border-radius: 999px;
+  padding: 4px 12px;
+}
+
+.start-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.start-card-foot small {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.start-card-cta {
+  font-size: 15px;
+  font-weight: 800;
+  padding: 7px 16px;
+  border-radius: 999px;
+  transition: transform 0.18s;
+}
+
+.start-card:hover .start-card-cta {
+  transform: translateX(3px);
+}
+
+.start-card-ink .start-card-cta {
+  background: var(--ink);
+  color: #fff;
+}
+
+.start-card-accent .start-card-cta {
+  background: var(--accent);
+  color: #fff;
+}
+
+.start-card-green .start-card-cta {
+  background: var(--green-ink);
+  color: #fff;
+}
+
+.start-card-warn .start-card-cta {
+  background: var(--warn-ink);
+  color: #fff;
+}
+
+.start-card-ink:hover {
+  border-color: var(--ink-3);
+}
+
+.start-card-accent:hover {
+  border-color: var(--accent);
+}
+
+.start-card-green:hover {
+  border-color: var(--green);
+}
+
+.start-card-warn:hover {
+  border-color: var(--warn);
+}
+
+/* ---------- 작은 움직임 ---------- */
+/* 모델 성능: 막대가 차올랐다 내려간다 */
+.start-mini-bars {
+  height: 70%;
+  width: 55%;
+  display: flex;
+  align-items: flex-end;
+  gap: 12%;
+}
+
+.start-mini-bars i {
+  flex: 1;
+  height: var(--h);
+  border-radius: 6px 6px 2px 2px;
+  background: var(--ink);
+  transform-origin: bottom;
+  animation: start-bar 3s ease-in-out infinite;
+}
+
+.start-mini-bars i:nth-child(3) {
+  background: var(--accent);
+}
+
+@keyframes start-bar {
+  0%,
+  100% {
+    transform: scaleY(0.25);
+  }
+  45%,
+  75% {
+    transform: scaleY(1);
+  }
+}
+
+/* 판매 시뮬레이션: 작은 모니터 속 커서가 상품을 누르고 확률 태그가 뜬다 */
+.start-mini-monitor {
+  position: relative;
+  width: 52%;
+  height: 72%;
+}
+
+.start-mini-screen {
+  position: absolute;
+  inset: 0;
+  border: 4px solid var(--ink);
+  border-radius: 10px;
+  background: #fff;
+  padding: 8%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 8%;
+}
+
+.start-mini-screen i {
+  border-radius: 4px;
+  background: #ffd9e4;
+}
+
+.start-mini-screen i.is-pick {
+  animation: start-pick 3.2s ease-in-out infinite;
+}
+
+@keyframes start-pick {
+  0%,
+  45% {
+    box-shadow: none;
+  }
+  55%,
+  90% {
+    box-shadow: 0 0 0 3px var(--accent);
+  }
+}
+
+.start-mini-cursor {
+  position: absolute;
+  font-size: 16px;
+  transform: rotate(-110deg);
+  color: var(--ink);
+  animation: start-cursor 3.2s ease-in-out infinite;
+}
+
+@keyframes start-cursor {
+  0% {
+    left: 80%;
+    top: 10%;
+  }
+  45%,
+  100% {
+    left: 45%;
+    top: 62%;
+  }
+}
+
+.start-mini-tag {
+  position: absolute;
+  right: -18%;
+  top: -10%;
+  background: var(--accent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  border-radius: 999px;
+  padding: 3px 9px;
+  animation: start-tag 3.2s ease-out infinite;
+}
+
+@keyframes start-tag {
+  0%,
+  50% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  60%,
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* 판매자의 하루: 박스가 통통 튀고 송장이 날아든다 */
+.start-mini-game {
+  position: relative;
+  width: 60%;
+  height: 80%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.start-mini-box {
+  font-size: 46px;
+  line-height: 1;
+  animation: start-bounce 1.2s cubic-bezier(0.3, 0, 0.4, 1) infinite;
+}
+
+@keyframes start-bounce {
+  0%,
+  100% {
+    transform: translateY(0) scale(1.08, 0.92);
+  }
+  45% {
+    transform: translateY(-34%) scale(0.96, 1.04);
+  }
+}
+
+.start-mini-slip {
+  position: absolute;
+  font-size: 22px;
+  left: 8%;
+  top: 8%;
+  animation: start-slip 2.4s ease-in infinite;
+}
+
+.start-mini-slip-2 {
+  left: auto;
+  right: 8%;
+  animation-delay: 1.2s;
+}
+
+@keyframes start-slip {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px) rotate(-12deg);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(40px) rotate(10deg);
+  }
+}
+
+/* 피크타임: 손님 동그라미가 문 앞으로 줄지어 들어간다. 보라(살 확률 높음)가 앞으로 */
+.start-mini-queue {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.start-mini-door {
+  font-size: 34px;
+  margin-right: 6px;
+}
+
+.start-mini-queue i {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  animation: start-queue 1.8s ease-in-out infinite;
+}
+
+.start-mini-queue .is-high {
+  background: #6f62b8;
+}
+
+.start-mini-queue .is-mid {
+  background: #b9b0e6;
+}
+
+.start-mini-queue .is-low {
+  background: #d9dcd5;
+}
+
+@keyframes start-queue {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: translateX(-8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .start-page *,
+  .start-page *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* 세로가 짧은 화면(노트북)에서는 촘촘하게 해 한 화면에 들어오게 한다 */
+@media (max-height: 820px) {
+  .start-intro {
+    padding: 24px 30px 18px;
+    gap: 16px;
+  }
+
+  .start-intro h1 {
+    font-size: 36px;
+  }
+
+  .start-lead {
+    font-size: 14px;
+  }
+
+  .start-example {
+    padding: 12px 14px;
+    gap: 8px;
+  }
+
+  .start-example-steps li {
+    padding: 5px 8px;
+    font-size: 13px;
+  }
+
+  .start-numbers b {
+    font-size: 24px;
+  }
+
+  .start-menu {
+    padding: 22px;
+    gap: 16px;
+  }
+
+  .start-card {
+    padding: 14px 18px 16px;
+    gap: 8px;
+  }
+
+  .start-card h2 {
+    font-size: 18px;
+  }
+
+  .start-card p {
+    font-size: 14px;
+  }
+}
+
+/* 세로로 쌓이는 좁은 화면에서는 한 화면에 담을 수 없어 스크롤을 허용한다 */
+@media (max-width: 960px) {
+  .start-page {
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+  }
+
+  .start-intro,
+  .start-menu {
+    padding: 28px 20px;
+  }
+
+  .start-menu {
+    grid-template-rows: none;
+  }
+
+  .start-show {
+    flex: none;
+    height: 120px;
+  }
+}
+
+@media (max-width: 600px) {
+  .start-menu {
+    grid-template-columns: 1fr;
+  }
+
+  .start-intro h1 {
+    font-size: 34px;
+  }
+
+  .start-numbers b {
+    font-size: 22px;
+  }
+}
