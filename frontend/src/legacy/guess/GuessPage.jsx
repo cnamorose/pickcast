@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { startGuessGame, submitGuess } from "../api/guess";
+import { startGuessGame, submitGuess } from "../../api/guess";
 import FinalBoard from "./FinalBoard";
 import { assignProducts } from "./products";
 import RoundResult from "./RoundResult";

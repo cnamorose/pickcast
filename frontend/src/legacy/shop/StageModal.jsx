@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { getProduct, CATEGORY_LABELS } from "../data/products";
-import { useShopping } from "../context/ShoppingContext";
-import { formatPrice } from "../utils/format";
+import { getProduct, CATEGORY_LABELS } from "../../data/products";
+import { useShopping } from "./ShoppingContext";
+import { formatPrice } from "../../utils/format";
 
 // 구매 의도 단계별 모달 (사용자 맞춤 화면, 확장 기능 1).
 // - comparing(고민 중): 고민 중인 상품 2~3개를 나란히 비교하는 모달

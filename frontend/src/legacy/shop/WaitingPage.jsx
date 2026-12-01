@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { useShopping } from "../context/ShoppingContext";
-import { fetchSessionPrediction } from "../api/session";
+import { useShopping } from "./ShoppingContext";
+import { fetchSessionPrediction } from "../../api/session";
 
 // 결제 직후 보여주는 "결과대기" 화면.
 // 여기서 실제로 백엔드 예측 API를 호출하고, 끝나면 결과 화면으로 자동 이동한다.

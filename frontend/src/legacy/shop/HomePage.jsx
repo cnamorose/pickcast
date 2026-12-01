@@ -1,7 +1,7 @@
 import { useSearchParams } from "react-router-dom";
-import { PRODUCTS, CATEGORIES, CATEGORY_LABELS } from "../data/products";
-import ProductCard from "../components/ProductCard";
-import { formatPrice } from "../utils/format";
+import { PRODUCTS, CATEGORIES, CATEGORY_LABELS } from "../../data/products";
+import ProductCard from "./ProductCard";
+import { formatPrice } from "../../utils/format";
 
 // 다른 파일에서 기존처럼 HomePage에서 가져다 써도 되도록 다시 내보낸다.
 export { formatPrice };

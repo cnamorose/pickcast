@@ -1,18 +1,20 @@
 import { Routes, Route, Link, useLocation } from "react-router-dom";
-import { ShoppingProvider } from "./context/ShoppingContext";
+// 지금 시작 화면 메뉴에 있는 화면
 import StartPage from "./pages/StartPage";
-import HomePage from "./pages/HomePage";
-import ProductDetailPage from "./pages/ProductDetailPage";
-import CheckoutPage from "./pages/CheckoutPage";
-import WaitingPage from "./pages/WaitingPage";
-import ResultPage from "./pages/ResultPage";
-import PeakPage from "./peak/PeakPage";
-import DashboardPage from "./pages/DashboardPage";
-import GuessPage from "./guess/GuessPage";
-import SimulationPage from "./simulation/SimulationPage";
 import ModelPage from "./model/ModelPage";
+import SimulationPage from "./simulation/SimulationPage";
 import GamePage from "./game/GamePage";
-import StageModal from "./components/StageModal";
+import PeakPage from "./peak/PeakPage";
+// 예전 화면 (legacy/README.md). 시작 화면 메뉴에는 없고 주소로만 들어간다.
+import { ShoppingProvider } from "./legacy/shop/ShoppingContext";
+import HomePage from "./legacy/shop/HomePage";
+import ProductDetailPage from "./legacy/shop/ProductDetailPage";
+import CheckoutPage from "./legacy/shop/CheckoutPage";
+import WaitingPage from "./legacy/shop/WaitingPage";
+import ResultPage from "./legacy/shop/ResultPage";
+import StageModal from "./legacy/shop/StageModal";
+import DashboardPage from "./legacy/admin/DashboardPage";
+import GuessPage from "./legacy/guess/GuessPage";
 import "./styles.css";
 
 function Layout() {

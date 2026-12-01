@@ -1,9 +1,9 @@
 import { useEffect } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { getProduct, getRelated, CATEGORY_LABELS } from "../data/products";
-import { useShopping } from "../context/ShoppingContext";
-import ProductCard from "../components/ProductCard";
-import { formatPrice } from "../utils/format";
+import { getProduct, getRelated, CATEGORY_LABELS } from "../../data/products";
+import { useShopping } from "./ShoppingContext";
+import ProductCard from "./ProductCard";
+import { formatPrice } from "../../utils/format";
 
 export default function ProductDetailPage() {
   const { id } = useParams();

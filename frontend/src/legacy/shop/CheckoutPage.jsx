@@ -1,7 +1,7 @@
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { getProduct, CATEGORY_LABELS } from "../data/products";
-import { useShopping } from "../context/ShoppingContext";
-import { formatPrice } from "../utils/format";
+import { getProduct, CATEGORY_LABELS } from "../../data/products";
+import { useShopping } from "./ShoppingContext";
+import { formatPrice } from "../../utils/format";
 
 export default function CheckoutPage() {
   const { id } = useParams();
