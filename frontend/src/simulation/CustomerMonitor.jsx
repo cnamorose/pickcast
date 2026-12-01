@@ -1,6 +1,8 @@
 import { formatPrice } from "../utils/format";
 import {
+  CATALOG_SIZE,
   cartCount,
+  catalogFor,
   categoryName,
   clockText,
   customerState,
@@ -13,15 +15,17 @@ import {
 } from "./simData";
 
 // 왼쪽: 손님이 보는 컴퓨터 화면. 위 탭으로 손님을 고르고, 모니터 안 쇼핑몰에서
-// 마우스 커서가 상품을 누르고·담고·결제하는 모습을 보여준다.
+// 마우스 커서가 메인(상품 목록)에서 상품을 눌러 상세 페이지로 들어가고, 담고, 결제하는 모습을 보여준다.
+// 모니터 아래에는 지금 행동을 설명하는 자막(caption)이 붙는다.
 
 const STATUS = {
   waiting: { label: "아직 안 옴", className: "sim-dot-wait" },
   shopping: { label: "쇼핑 중", className: "sim-dot-live" },
   left: { label: "나감", className: "sim-dot-left" },
 };
+const CATALOG_COLUMNS = 4;
 
-export default function CustomerMonitor({ journeys, selected, onSelect, auto, onToggleAuto, t, window, threshold }) {
+export default function CustomerMonitor({ journeys, selected, onSelect, auto, onToggleAuto, t, window, threshold, caption }) {
   const journey = journeys.find((j) => j.id === selected);
   const state = customerState(journey, t);
 
@@ -64,9 +68,32 @@ export default function CustomerMonitor({ journeys, selected, onSelect, auto, on
         <div className="sim-monitor-foot" />
       </div>
 
-      {state.status === "shopping" && <Dwell journey={journey} state={state} />}
-      <Path journey={journey} index={state.status === "waiting" ? -1 : state.index} />
+      {caption}
     </section>
+  );
+}
+
+// 브라우저 주소창. 메인에서 상세로 넘어갈 때는 주소가 바뀌는 모습도 보여준다.
+function BrowserBar({ path, from }) {
+  return (
+    <div className="sim-browser">
+      <span className="sim-browser-dots" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </span>
+      <span className="sim-browser-url">
+        🔒 pickcast.shop
+        {from != null ? (
+          <span className="sim-url-swap">
+            <span className="sim-url-from">{from}</span>
+            <span className="sim-url-to">{path}</span>
+          </span>
+        ) : (
+          <span>{path}</span>
+        )}
+      </span>
+    </div>
   );
 }
 
@@ -86,10 +113,21 @@ function ShopPage({ journey, index }) {
   const step = journey.steps[index];
   const product = productFor(step.item_id);
   const paid = step.event === "transaction";
+  // 새 상품으로 갈 때(첫 행동이거나 앞 행동과 다른 상품)는 메인 목록에서 그 상품을 눌러 들어가는 모습을 보여준다.
+  const navigate = !paid && (index === 0 || journey.steps[index - 1].item_id !== step.item_id);
+  const path = paid ? "/order/complete" : `/products/${product.id}`;
+  const catalog = navigate ? catalogFor(step.item_id, index) : null;
+  const tile = catalog && {
+    "--tx": `${12.5 + (catalog.target % CATALOG_COLUMNS) * 25}%`,
+    "--ty": `${catalog.target < CATALOG_COLUMNS ? 34 : 76}%`,
+  };
+
   return (
     <div className="sim-shop">
+      <BrowserBar key={`bar-${index}`} path={path} from={navigate ? "/" : null} />
       <ShopHeader count={cartCount(journey, index)} />
-      <div key={index} className="sim-shop-body">
+      <div key={index} className={navigate ? "sim-shop-body sim-shop-nav" : "sim-shop-body"} style={tile ?? undefined}>
+        {navigate && <Catalog tiles={catalog.tiles} target={catalog.target} />}
         {paid ? (
           <div className="sim-paid">
             <img src={product.image} alt="" />
@@ -112,20 +150,45 @@ function ShopPage({ journey, index }) {
             </div>
           </div>
         )}
-        <span className={`sim-cursor sim-cursor-${step.event}`} aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="26" height="26">
-            <path d="M4 2 L4 20 L9 15 L12.5 22 L15.5 20.5 L12 14 L19 14 Z" fill="#fff" stroke="#15191e" strokeWidth="1.6" strokeLinejoin="round" />
-          </svg>
-          <i className="sim-click" />
-        </span>
+        {navigate && <Cursor className="sim-cursor-nav" />}
+        <Cursor className={`sim-cursor-${step.event}`} />
       </div>
     </div>
+  );
+}
+
+// 메인(상품 목록) 화면: 상세로 들어가기 전에 잠깐 보였다가 사라진다
+function Catalog({ tiles, target }) {
+  return (
+    <div className="sim-catalog" aria-hidden="true">
+      <p className="sim-catalog-title">오늘의 추천 상품</p>
+      <div className="sim-catalog-grid">
+        {tiles.slice(0, CATALOG_SIZE).map((p, i) => (
+          <div key={`${p.id}-${i}`} className={i === target ? "sim-tile sim-tile-target" : "sim-tile"}>
+            <img src={p.image} alt="" />
+            <span>{formatPrice(p.price)}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Cursor({ className }) {
+  return (
+    <span className={`sim-cursor ${className}`} aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="26" height="26">
+        <path d="M4 2 L4 20 L9 15 L12.5 22 L15.5 20.5 L12 14 L19 14 Z" fill="#fff" stroke="#15191e" strokeWidth="1.6" strokeLinejoin="round" />
+      </svg>
+      <i className="sim-click" />
+    </span>
   );
 }
 
 function Waiting({ journey, state, t, window }) {
   return (
     <div className="sim-shop">
+      <BrowserBar path="/" />
       <ShopHeader count={0} />
       <div className="sim-empty-screen">
         <span className="sim-empty-emoji">💤</span>
@@ -141,6 +204,7 @@ function Waiting({ journey, state, t, window }) {
 function Left({ journey, threshold }) {
   return (
     <div className="sim-shop">
+      <BrowserBar path="/" />
       <ShopHeader count={0} />
       <div className="sim-empty-screen sim-left-screen">
         <span className="sim-empty-emoji">👋</span>
@@ -153,37 +217,6 @@ function Left({ journey, threshold }) {
           </div>
         ))}
       </div>
-    </div>
-  );
-}
-
-function Dwell({ journey, state }) {
-  const step = journey.steps[state.index];
-  return (
-    <div className="sim-dwell">
-      <span>
-        {step.dwell_seconds == null ? "손님의 마지막 행동이에요" : `⏱ 이 화면에 ${durationText(step.dwell_seconds)} 머물러요`}
-      </span>
-      <span className="sim-dwell-bar">
-        <i style={{ width: `${state.progress * 100}%` }} />
-      </span>
-    </div>
-  );
-}
-
-function Path({ journey, index }) {
-  if (index < 0) return null;
-  return (
-    <div className="sim-path">
-      <span>{customerSubject(journey.id)} 지나온 길</span>
-      <ol>
-        {journey.steps.slice(0, index + 1).map((s, i) => (
-          <li key={i} className={i === index ? "sim-path-now" : "sim-path-done"}>
-            <img src={productFor(s.item_id).image} alt={productName(s.item_id)} />
-            {s.event !== "view" && <small>{s.event === "addtocart" ? "🛒" : "💳"}</small>}
-          </li>
-        ))}
-      </ol>
     </div>
   );
 }

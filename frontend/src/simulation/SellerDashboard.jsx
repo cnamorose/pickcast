@@ -1,14 +1,13 @@
-import { clockText, customerState, percent, productFor, productName, reasonSentence, verdict } from "./simData";
+import { clockText, customerState, percent, productFor, productName } from "./simData";
 
 // 오른쪽: 판매자가 켜 둔 관리자 프로그램. 가게 전체 손님의 예측을 모아
-// 곧 팔릴 상품, 가정 재고와 알림, 방금 팔린 상품, 지금 고른 손님의 관심 상품을 보여준다.
-// 한 화면에 다 들어가도록 상품은 7개, 판매는 4건, 알림은 한 줄만 보여준다.
+// 곧 팔릴 상품(왼쪽에서 보는 손님이 보고 있는 상품은 태그로 표시), 가정 재고와 알림, 예상 vs 실제, 방금 팔린 상품을 보여준다.
+// 한 화면에 여유 있게 들어가도록 상품은 7개, 판매는 4건, 알림은 한 줄만 보여준다.
 
 const STATUS_TEXT = { refill: "채우세요", soldout: "품절", ok: "충분" };
 const SOLD_HIGHLIGHT_SECONDS = 5 * 60;
 const SHOWN_ITEMS = 7;
 const SHOWN_SALES = 4;
-const SHOWN_WATCHING = 3;
 
 export default function SellerDashboard({ store, journeys, selected, t, window }) {
   const k = Math.min(store.minutes - 1, Math.max(0, Math.floor(t / 60)));
@@ -59,7 +58,6 @@ export default function SellerDashboard({ store, journeys, selected, t, window }
           <Kpi label="쇼핑 중인 손님" value={`${store.shoppers[k]}명`} />
           <Kpi label="장바구니 손님" value={`${store.carting[k]}명`} />
           <Kpi label="앞으로 10분 예상 판매" value={`${store.expected_next_10m[k].toFixed(1)}개`} accent />
-          <Kpi label="이 시간대 판매" value={`${salesSoFar.length}건`} />
         </div>
 
         <Alert alerts={alerts} />
@@ -134,32 +132,6 @@ export default function SellerDashboard({ store, journeys, selected, t, window }
           </div>
         </div>
 
-        <div className="sim-card">
-          <h3>
-            손님 {selected}의 관심 상품 <small>왼쪽에서 보고 있는 손님</small>
-          </h3>
-          {watching.length === 0 ? (
-            <p className="sim-muted">{state.status === "waiting" ? "아직 들어오지 않았어요." : "쇼핑을 마치고 나갔어요."}</p>
-          ) : (
-            <ol className="sim-watch">
-              {watching.slice(0, SHOWN_WATCHING).map((c) => {
-                const reason = c.reasons.map(reasonSentence).find((r) => r && r.up);
-                return (
-                  <li key={c.item_id} className={c.decision === "구매 예상" ? "sim-watch-yes" : undefined}>
-                    <img src={productFor(c.item_id).image} alt="" />
-                    <span className="sim-watch-name">
-                      {productName(c.item_id)}
-                      <b>
-                        {percent(c.probability, 0)} · {verdict(c.decision)}
-                      </b>
-                      <small>{reason ? `↑ ${reason.text}` : ""}</small>
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
-          )}
-        </div>
       </div>
     </section>
   );

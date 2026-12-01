@@ -22,15 +22,14 @@
   min-height: 100vh;
   background: var(--sim-bg);
   color: var(--sim-ink);
-  /* 화면 너비를 다 쓰도록 양옆 여백을 좁게 둔다 */
-  padding: 12px 20px;
+  padding: 16px 28px 10px;
 }
 
 .sim-container {
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 16px;
 }
 
 /* 위쪽 */
@@ -128,16 +127,15 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* 가운데 자막 */
+/* 모니터 아래 자막: 손님의 행동과 AI 예측, 이 화면에 머무는 시간 */
 .sim-caption {
   display: flex;
-  align-items: center;
-  gap: 18px;
+  align-items: flex-start;
+  gap: 14px;
   background: #fff;
   border: 1px solid var(--sim-line);
-  border-radius: 16px;
-  padding: 9px 18px;
-  gap: 14px;
+  border-radius: 18px;
+  padding: 14px 18px;
   animation: sim-fade-in 0.4s ease-out;
 }
 
@@ -148,17 +146,27 @@
 }
 
 .sim-caption-icon {
-  font-size: 26px;
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+.sim-caption-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .sim-caption strong {
   display: block;
   font-size: 16px;
-  margin-bottom: 2px;
+  line-height: 1.45;
 }
 
 .sim-caption span {
   font-size: 14px;
+  line-height: 1.5;
   color: var(--sim-dim);
 }
 
@@ -169,6 +177,18 @@
 .sim-caption b {
   color: var(--sim-purple);
   font-size: 17px;
+}
+
+.sim-caption-dwell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.sim-caption-dwell small {
+  flex: none;
+  font-size: 12px;
 }
 
 @keyframes sim-fade-in {
@@ -193,8 +213,8 @@
 
 .sim-split {
   display: grid;
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.3fr);
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 24px;
   align-items: start;
 }
 
@@ -220,7 +240,7 @@
 .sim-customer {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
   min-width: 0;
 }
 
@@ -522,6 +542,235 @@
   color: #c7466d;
 }
 
+/* 브라우저 주소창 */
+.sim-browser {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  background: #eef0f4;
+  font-size: 12px;
+}
+
+.sim-browser-dots {
+  display: flex;
+  gap: 5px;
+}
+
+.sim-browser-dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #f26d6d;
+}
+
+.sim-browser-dots i:nth-child(2) {
+  background: #f5c04a;
+}
+
+.sim-browser-dots i:nth-child(3) {
+  background: #5cc66b;
+}
+
+.sim-browser-url {
+  flex: 1;
+  position: relative;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--sim-dim);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* 메인(/)에서 상세(/products/…)로 주소가 바뀐다: 두 글자를 겹쳐 두고 차례로 보인다 */
+.sim-url-swap {
+  display: inline-grid;
+}
+
+.sim-url-swap > span {
+  grid-area: 1 / 1;
+}
+
+.sim-url-from {
+  animation: sim-url-out 1s steps(1, end) both;
+}
+
+.sim-url-to {
+  color: var(--sim-ink);
+  animation: sim-url-in 1s steps(1, end) both;
+}
+
+@keyframes sim-url-out {
+  from {
+    visibility: visible;
+  }
+  to {
+    visibility: hidden;
+  }
+}
+
+@keyframes sim-url-in {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
+  }
+}
+
+/* 메인(상품 목록) 화면: 상세로 들어가기 전에 잠깐 보인다 */
+.sim-catalog {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 14px;
+  background: #fffdfb;
+  animation: sim-catalog 1.25s ease-out both;
+  pointer-events: none;
+}
+
+.sim-catalog-title {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #c7466d;
+}
+
+.sim-catalog-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sim-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 0;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--sim-pink);
+}
+
+.sim-tile img {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.sim-tile span {
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.sim-tile-target {
+  animation: sim-tile-pick 1.25s ease-out both;
+}
+
+@keyframes sim-catalog {
+  0% {
+    opacity: 0;
+    transform: translateX(-30px);
+  }
+  18% {
+    opacity: 1;
+    transform: none;
+  }
+  78% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes sim-tile-pick {
+  0%,
+  66% {
+    box-shadow: none;
+    transform: none;
+  }
+  76% {
+    box-shadow: 0 0 0 3px #e0577d;
+    transform: scale(0.94);
+  }
+  100% {
+    box-shadow: 0 0 0 3px #e0577d;
+    transform: scale(1.05);
+  }
+}
+
+/* 상세 페이지가 고른 상품 칸에서 커지며 열린다 */
+.sim-shop-nav .sim-product {
+  transform-origin: var(--tx) var(--ty);
+  animation: sim-detail-in 0.45s ease-out 0.95s both;
+}
+
+@keyframes sim-detail-in {
+  from {
+    opacity: 0;
+    transform: scale(0.25);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 메인에서 상품 칸으로 움직여 누르는 커서 */
+.sim-cursor.sim-cursor-nav {
+  z-index: 3;
+  animation: sim-cursor-nav 1.25s ease-in-out both;
+}
+
+.sim-cursor-nav .sim-click {
+  animation: sim-click 0.5s ease-out 0.8s;
+}
+
+@keyframes sim-cursor-nav {
+  0% {
+    left: 50%;
+    top: 96%;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  62% {
+    left: var(--tx);
+    top: var(--ty);
+  }
+  85% {
+    left: var(--tx);
+    top: var(--ty);
+    opacity: 1;
+  }
+  100% {
+    left: var(--tx);
+    top: var(--ty);
+    opacity: 0;
+  }
+}
+
+/* 상세 페이지의 커서는 상세가 열린 뒤에 나온다 */
+.sim-shop-nav .sim-cursor:not(.sim-cursor-nav) {
+  animation-delay: 1.4s;
+}
+
+.sim-shop-nav .sim-cursor:not(.sim-cursor-nav) .sim-click {
+  animation-delay: 2s;
+}
+
 /* 마우스 커서: 행동마다 그 자리로 움직이고 누른다 */
 .sim-cursor {
   position: absolute;
@@ -642,14 +891,6 @@
   color: var(--sim-dim);
 }
 
-.sim-dwell {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 13px;
-  color: var(--sim-dim);
-}
-
 .sim-dwell-bar {
   flex: 1;
   height: 6px;
@@ -662,58 +903,6 @@
   display: block;
   height: 100%;
   background: var(--sim-purple);
-}
-
-.sim-path {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.sim-path > span {
-  flex: 0 0 auto;
-  font-size: 12px;
-  color: var(--sim-dim);
-}
-
-.sim-path ol {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.sim-path li {
-  position: relative;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  border: 2px solid transparent;
-  background: #fff;
-}
-
-.sim-path-done {
-  opacity: 0.6;
-}
-
-.sim-path li.sim-path-now {
-  border-color: var(--sim-purple);
-}
-
-.sim-path img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 8px;
-}
-
-.sim-path small {
-  position: absolute;
-  right: -7px;
-  bottom: -7px;
-  font-size: 12px;
 }
 
 /* ---------- 오른쪽: 판매자 관리자 화면 ---------- */
@@ -773,10 +962,10 @@
 }
 
 .sim-admin-main {
-  padding: 12px 14px;
+  padding: 18px 20px;
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 14px;
   min-width: 0;
   background: #fafbfc;
 }
@@ -825,15 +1014,15 @@
 
 .sim-kpis {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
 }
 
 .sim-kpi {
   background: #fff;
   border: 1px solid var(--sim-line);
-  border-radius: 12px;
-  padding: 7px 10px;
+  border-radius: 14px;
+  padding: 10px 14px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -845,7 +1034,7 @@
 }
 
 .sim-kpi strong {
-  font-size: 19px;
+  font-size: 22px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -906,27 +1095,27 @@
 .sim-admin-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  gap: 9px;
+  gap: 14px;
 }
 
 .sim-side-cards {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 14px;
   min-width: 0;
 }
 
 .sim-card {
   background: #fff;
   border: 1px solid var(--sim-line);
-  border-radius: 12px;
-  padding: 9px 12px;
+  border-radius: 14px;
+  padding: 14px 16px;
   min-width: 0;
 }
 
 .sim-card h3 {
-  margin: 0 0 6px;
-  font-size: 13px;
+  margin: 0 0 10px;
+  font-size: 14px;
 }
 
 .sim-card h3 small {
@@ -953,7 +1142,7 @@
 }
 
 .sim-table td {
-  padding: 4px 6px;
+  padding: 6px 6px;
   border-bottom: 1px solid #f0f1ed;
   white-space: nowrap;
   vertical-align: middle;
@@ -1103,14 +1292,13 @@
   background: var(--sim-green);
 }
 
-.sim-sales,
-.sim-watch {
+.sim-sales {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 8px;
 }
 
 .sim-sales li {
@@ -1121,8 +1309,7 @@
   animation: sim-fade-in 0.4s ease-out;
 }
 
-.sim-sales img,
-.sim-watch img {
+.sim-sales img {
   width: 26px;
   height: 26px;
   border-radius: 7px;
@@ -1133,67 +1320,6 @@
   display: block;
   color: var(--sim-dim);
   font-size: 11px;
-}
-
-/* 지금 보는 손님의 관심 상품: 한 줄에 카드 3개 */
-.sim-watch {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.sim-watch li {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-size: 12px;
-  background: var(--sim-soft);
-  border-radius: 10px;
-  padding: 6px 8px;
-  min-width: 0;
-}
-
-.sim-watch li.sim-watch-yes {
-  background: var(--sim-purple-soft);
-}
-
-.sim-watch-name {
-  min-width: 0;
-}
-
-.sim-watch-name b {
-  display: block;
-  color: var(--sim-ink);
-  font-variant-numeric: tabular-nums;
-}
-
-.sim-watch-yes .sim-watch-name b {
-  color: var(--sim-purple);
-}
-
-.sim-watch-name small {
-  display: block;
-  color: var(--sim-dim);
-  font-size: 11px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.sim-verdict {
-  font-size: 11px;
-  font-weight: 700;
-  border-radius: 999px;
-  padding: 3px 10px;
-  border: 1px solid var(--sim-line);
-  color: var(--sim-dim);
-  background: #fff;
-}
-
-.sim-verdict-yes {
-  background: var(--sim-purple);
-  border-color: var(--sim-purple);
-  color: #fff;
 }
 
 .sim-muted {
@@ -1239,7 +1365,7 @@
 
   .sim-monitor {
     width: 100%;
-    max-width: calc((100vh - 400px) * 1.6);
+    max-width: calc((100vh - 470px) * 1.6);
     margin: 0 auto;
   }
 

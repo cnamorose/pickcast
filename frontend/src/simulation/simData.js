@@ -36,6 +36,22 @@ export function productFor(item) {
   return rest[mixed % rest.length];
 }
 
+// 손님이 상품을 고르기 전 보는 메인(상품 목록) 화면의 상품 8개. 고를 상품(item)이 그중 한 칸(target)에 들어간다.
+// 나머지 칸은 seed(몇 번째 행동인지)로 정해 매번 조금씩 다른 상품이 보이게 한다. 가상 쇼핑몰 화면이다.
+export const CATALOG_SIZE = 8;
+
+export function catalogFor(item, seed) {
+  const product = productFor(item);
+  const target = hashText(`${item}-${seed}`) % CATALOG_SIZE;
+  const others = SHUFFLED.filter((p) => p.id !== product.id);
+  const tiles = [];
+  for (let i = 0, k = seed * 5; tiles.length < CATALOG_SIZE; i += 1) {
+    if (i === target) tiles.push(product);
+    else tiles.push(others[k++ % others.length]);
+  }
+  return { tiles, target };
+}
+
 // "코듀로이 팬츠(브라운)"
 export function productName(item) {
   const product = productFor(item);
@@ -86,37 +102,6 @@ export function percent(value, digits = 1) {
 export function clockText(window, seconds) {
   const minute = window.start_minute + Math.floor(seconds / 60);
   return `${String(Math.floor(minute / 60) % 24).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
-}
-
-// 모델 판정(임계값 이상이면 "구매 예상")을 쉬운 말로
-export function verdict(decision) {
-  return decision === "구매 예상" ? "살 것 같아요" : "아직 몰라요";
-}
-
-const RECENT_SECONDS = 120;
-
-// 이유 하나를 쉬운 문장으로. up이 참이면 살 가능성을 높인 이유다. 값이 없는 피처는 null.
-export function reasonSentence({ feature, value, contribution }) {
-  const up = contribution >= 0;
-  if (value == null) return null;
-  const sentences = {
-    seconds_since_last_cart: () => (value <= RECENT_SECONDS ? "방금 장바구니에 담았어요" : `장바구니에 담은 지 ${durationText(value)} 지났어요`),
-    cart_count: () => (value > 0 ? `장바구니에 ${value}번 담았어요` : "이 상품은 아직 장바구니에 없어요"),
-    user_carted_items: () => (value > 0 ? `장바구니에 담은 상품이 ${value}개 있어요` : "아직 아무것도 담지 않았어요"),
-    seconds_since_last_view: () => (value <= RECENT_SECONDS ? "방금 이 상품을 봤어요" : `이 상품을 본 지 ${durationText(value)} 지났어요`),
-    seconds_since_first_view: () => `이 상품을 처음 본 지 ${durationText(value)} 지났어요`,
-    view_count: () => `이 상품을 ${value}번 봤어요`,
-    revisit_count: () => (value > 0 ? `다른 상품을 보다가 ${value}번 다시 돌아왔어요` : "다시 돌아와서 본 적은 없어요"),
-    view_share: () => `본 것 중 ${percent(value, 0)}가 이 상품이에요`,
-    user_total_views: () => `지금까지 ${value}번 둘러봤어요`,
-    distinct_items_viewed: () => `상품 ${value}개를 비교하고 있어요`,
-    is_last_viewed: () => (value ? "가장 최근에 본 상품이에요" : "지금은 다른 상품을 보고 있어요"),
-    item_viewers: () => `평소 ${Math.round(value).toLocaleString()}명이 본 상품이에요`,
-    item_purchase_rate: () => (up ? `평소 잘 팔리는 상품이에요` : `평소 잘 안 팔리는 상품이에요`),
-    item_cart_rate: () => (up ? `평소 장바구니에 자주 담기는 상품이에요` : `평소 장바구니에 잘 안 담기는 상품이에요`),
-  };
-  const make = sentences[feature];
-  return make ? { text: make(), up } : null;
 }
 
 // 손님 한 명의 지금(t초) 상태: 아직 안 옴 / 쇼핑 중 / 나감

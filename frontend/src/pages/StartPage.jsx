@@ -1,107 +1,246 @@
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { fetchScores } from "../api/game";
+import { getProduct } from "../data/products";
+import "./start.css";
 
-// 사이트 진입 시 처음 보여주는 시작 화면 (판매자를 위한 AI 구매 예측).
-// 왼쪽: 사이트 소개 / 오른쪽: 메뉴 카드 4개 (모델 성능, 판매 시뮬레이션, 판매자의 하루, 피크타임 우선 처리).
-// 아직 만들지 않은 화면은 ready: false로 두어 "준비 중"으로 보여주고 누를 수 없게 한다.
+// 사이트 진입 시 처음 보여주는 시작 화면.
+// 왼쪽: "이 손님, 살까요?" 질문과 실제 손님 한 명의 기록을 되풀이 재생하는 예시, 큰 숫자 3개
+// 오른쪽: 메뉴 카드 4개. 카드마다 그 화면을 줄인 작은 움직임, 궁금증 한 줄, 걸리는 시간, 보는 순서(①~④)를 둔다.
+
+// 예시 손님: 판매 시뮬레이션의 손님 3 (2015년 8월 실제 기록, AI가 학습하지 않은 기간).
+// 상품을 보고(3.1%) 담자 44.9%로 올라 "살 것 같아요"가 되었고, 다른 상품을 둘러보는 동안에도 1순위(21.0%)였다가
+// 처음 1순위로 꼽은 때부터 약 14분 뒤에 샀다. 상품 그림은 시뮬레이션처럼 임의로 붙인다.
+const EXAMPLE = [
+  { icon: "👀", text: "상품을 봐요", chance: 0.031 },
+  { icon: "🛒", text: "장바구니에 담아요", chance: 0.449, ai: "🔮 AI: 살 것 같아요!" },
+  { icon: "👀", text: "다른 상품도 둘러봐요", chance: 0.21, ai: "그래도 이 상품이 1순위" },
+  { icon: "💳", text: "14분 뒤, 이 상품을 샀어요", chance: null, ai: "✓ AI가 14분 먼저 알았어요" },
+];
+const EXAMPLE_PRODUCT = getProduct("TOP-01");
+const STEP_MS = 1900;
+// 마지막 장면을 보여준 뒤 처음으로 돌아가기 전까지 쉬는 칸 수
+const REST_STEPS = 2;
+
+const NUMBERS = [
+  { value: 14.6, digits: 1, unit: "배", label: "아무 정보 없이 찍을 때보다 잘 맞혀요" },
+  { value: 75.4, digits: 1, unit: "%", label: "살 상품을 구매 직전 1순위로 맞혀요" },
+  { value: 0, digits: 0, unit: "개", label: "쓰는 개인 정보" },
+];
+
 const CARDS = [
   {
     key: "model",
-    icon: "📊",
     tone: "ink",
     title: "모델 성능",
-    desc: "과거 기록으로 공부한 AI가 처음 보는 미래 기간에서 얼마나 맞혔는지, 어떤 정보가 예측에 중요했는지 쉽게 보여줘요.",
+    question: "AI는 처음 보는 손님을 얼마나 맞힐까?",
+    time: "약 2분",
     cta: "보기",
     path: "/model",
-    ready: true,
+    first: true,
   },
   {
     key: "simulation",
-    icon: "🛍",
     tone: "accent",
     title: "판매 시뮬레이션",
-    desc: "실제 쇼핑몰의 붐비는 두 시간을 다시 재생해요. 손님이 쇼핑하는 화면과, 같은 순간 판매자가 보는 화면을 나란히 볼 수 있어요.",
-    steps: ["손님 화면", "판매자 화면", "AI가 맞혔는지"],
+    question: "손님이 장바구니에 담는 순간, 판매자는 무엇을 미리 알까?",
+    time: "약 3분",
     cta: "보기",
     path: "/simulation",
-    ready: true,
   },
   {
     key: "game",
-    icon: "🎮",
     tone: "green",
     title: "판매자의 하루",
-    desc: "쌓이는 주문을 처리하며 재고를 채우는 게임이에요. 대시보드의 AI 예측을 보고 미리 채워야 품절을 막을 수 있어요.",
+    question: "주문 포장 게임: AI 없이 할 때와 AI와 함께할 때, 점수는 얼마나 다를까?",
+    time: "약 3분",
     cta: "플레이",
     path: "/game",
-    ready: true,
   },
   {
     key: "peak",
-    icon: "⚡",
     tone: "warn",
     title: "피크타임 우선 처리",
-    desc: "접속이 몰려 서버가 밀릴 때, 살 가능성이 높은 손님부터 처리하면 선착순보다 구매 손님을 더 지킬 수 있는지 실제 기록으로 재생해요.",
-    note: "조회 기록만 쓰는 이전 모델(v2) 기준 결과예요",
+    question: "손님이 한꺼번에 몰리면, 누구부터 들여보내야 할까?",
+    note: "이전 모델(v2) 기준",
+    time: "약 2분",
     cta: "보기",
     path: "/peak",
-    ready: true,
   },
 ];
 
 export default function StartPage() {
   const navigate = useNavigate();
+  const [top, setTop] = useState(null);
+
+  // 게임 카드에 보여줄 현재 1위. 서버가 꺼져 있으면 그 줄만 숨긴다.
+  useEffect(() => {
+    fetchScores(1)
+      .then((r) => setTop(r.scores[0] ?? null))
+      .catch(() => setTop(null));
+  }, []);
 
   return (
     <div className="start-page">
-      {/* 소개는 위, 요점과 출처는 아래에 두어 세로를 고르게 쓴다 */}
       <section className="start-intro">
         <div className="start-intro-top">
-          <span className="start-eyebrow">판매자를 위한 AI 구매 예측</span>
-          <h1>PickCast</h1>
-          <p className="start-lead">손님이 무엇을 살지 미리 알려주는 판매자 AI</p>
-          <p className="start-desc">
-            손님이 상품을 보고 장바구니에 담는 기록만으로 상품별 구매 가능성을 예측해요. 그리고 곧 팔릴 상품과 재고가 모자랄
-            상품을 판매자에게 미리 알려줘요.
-          </p>
+          <span className="start-eyebrow">PickCast · 판매자를 위한 AI 구매 예측</span>
+          <h1>이 손님, 살까요?</h1>
+          <p className="start-lead">손님이 보고 담는 기록만으로, 무엇을 살지 판매자에게 미리 알려줘요.</p>
         </div>
+        <Example />
         <div className="start-intro-bottom">
-          <ul className="start-points">
-            <li>조회·장바구니 기록으로 상품별 구매 확률 예측 (학습에 쓰지 않은 미래 기간에서 단순 기준의 14.6배)</li>
-            <li>앞으로 10분 예상 판매와 재고 알림</li>
-            <li>개인 정보 없이 행동 기록만 사용</li>
+          <ul className="start-numbers">
+            {NUMBERS.map((n) => (
+              <li key={n.label}>
+                <b>
+                  <CountUp value={n.value} digits={n.digits} />
+                  <small>{n.unit}</small>
+                </b>
+                <span>{n.label}</span>
+              </li>
+            ))}
           </ul>
-          <p className="start-source">학습 데이터: Retailrocket recommender system dataset (CC BY-NC-SA 4.0)</p>
+          <p className="start-source">
+            학습에 쓰지 않은 미래 기간에서 잰 값 · 데이터: Retailrocket recommender system dataset (CC BY-NC-SA 4.0)
+          </p>
         </div>
       </section>
 
       <section className="start-menu" aria-label="메뉴 선택">
-        {CARDS.map((card) => (
-          <button
-            key={card.key}
-            className={`start-card start-card-${card.tone}${card.ready ? "" : " start-card-soon"}`}
-            onClick={() => card.ready && navigate(card.path)}
-            disabled={!card.ready}
-          >
-            <span className="start-card-icon" aria-hidden="true">
-              {card.icon}
-            </span>
-            <h2>{card.title}</h2>
-            <p>{card.desc}</p>
-            {card.note && <small className="start-card-note">{card.note}</small>}
-            {card.steps && (
-              <ol className="start-card-steps">
-                {card.steps.map((step, i) => (
-                  <li key={step}>
-                    <b>{i + 1}</b>
-                    {step}
-                  </li>
-                ))}
-              </ol>
+        {CARDS.map((card, i) => (
+          <button key={card.key} className={`start-card start-card-${card.tone}`} onClick={() => navigate(card.path)}>
+            <div className={`start-show start-show-${card.key}`} aria-hidden="true">
+              <Preview kind={card.key} />
+            </div>
+            <div className="start-card-head">
+              <span className="start-card-num">{i + 1}</span>
+              <h2>{card.title}</h2>
+              {card.first && <em className="start-card-first">처음이라면 여기부터</em>}
+            </div>
+            <p>{card.question}</p>
+            {card.key === "game" && top && (
+              <span className="start-card-top">
+                👑 지금 1위 <b>{top.nickname}</b> {top.total.toLocaleString()}점
+              </span>
             )}
-            <span className="start-card-cta">{card.ready ? `${card.cta} →` : "준비 중"}</span>
+            <div className="start-card-foot">
+              <small>
+                ⏱ {card.time}
+                {card.note ? ` · ${card.note}` : ""}
+              </small>
+              <span className="start-card-cta">{card.cta} →</span>
+            </div>
           </button>
         ))}
       </section>
+    </div>
+  );
+}
+
+// 예시 손님의 행동이 한 줄씩 나타나고, 아래 막대가 살 확률을 따라 움직인다. 끝나면 잠깐 쉬고 처음부터.
+function Example() {
+  const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const [step, setStep] = useState(reduced ? EXAMPLE.length - 1 : 0);
+
+  useEffect(() => {
+    if (reduced) return undefined;
+    const timer = setInterval(() => setStep((s) => (s + 1) % (EXAMPLE.length + REST_STEPS)), STEP_MS);
+    return () => clearInterval(timer);
+  }, [reduced]);
+
+  const shown = Math.min(step, EXAMPLE.length - 1);
+  // 막대는 가장 최근 확률 (산 뒤에는 산 직전 값을 그대로 둔다)
+  const chance = EXAMPLE.slice(0, shown + 1).findLast((s) => s.chance != null).chance;
+  const bought = shown === EXAMPLE.length - 1;
+
+  return (
+    <div className="start-example">
+      <div className="start-example-head">
+        <img src={EXAMPLE_PRODUCT.image} alt="" />
+        <div>
+          <small>예시 · 실제 쇼핑몰 손님 한 명의 기록</small>
+          <strong>
+            {EXAMPLE_PRODUCT.type}({EXAMPLE_PRODUCT.color})
+          </strong>
+        </div>
+      </div>
+      <ol className="start-example-steps">
+        {EXAMPLE.map((s, i) => (
+          <li key={s.text} className={i <= shown ? "is-on" : ""}>
+            <span className="start-example-icon">{s.icon}</span>
+            <span className="start-example-text">{s.text}</span>
+            {s.ai && <em className={i === EXAMPLE.length - 1 ? "is-hit" : ""}>{s.ai}</em>}
+          </li>
+        ))}
+      </ol>
+      <div className={`start-example-meter ${bought ? "is-bought" : ""}`}>
+        <span>AI가 본 살 확률</span>
+        <div className="start-example-bar">
+          <i style={{ width: `${Math.min(100, (chance / 0.5) * 100)}%` }} />
+        </div>
+        <b>{(chance * 100).toFixed(0)}%</b>
+      </div>
+    </div>
+  );
+}
+
+// 0에서 목표 숫자까지 1초 동안 올라간다
+function CountUp({ value, digits }) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    let frame;
+    const start = performance.now();
+    const tick = (now) => {
+      const p = Math.min(1, (now - start) / 1000);
+      setShown(value * (1 - (1 - p) ** 3));
+      if (p < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
+  return shown.toFixed(digits);
+}
+
+// 카드 위 작은 움직임 (CSS 애니메이션). 화면 내용을 줄여 흉내만 낸다.
+function Preview({ kind }) {
+  if (kind === "model") {
+    return (
+      <div className="start-mini-bars">
+        {[38, 62, 90, 54].map((h, i) => (
+          <i key={i} style={{ "--h": `${h}%`, animationDelay: `${i * 0.15}s` }} />
+        ))}
+      </div>
+    );
+  }
+  if (kind === "simulation") {
+    return (
+      <div className="start-mini-monitor">
+        <div className="start-mini-screen">
+          {Array.from({ length: 8 }, (_, i) => (
+            <i key={i} className={i === 5 ? "is-pick" : ""} />
+          ))}
+          <span className="start-mini-cursor">➤</span>
+        </div>
+        <span className="start-mini-tag">🔮 47%</span>
+      </div>
+    );
+  }
+  if (kind === "game") {
+    return (
+      <div className="start-mini-game">
+        <span className="start-mini-box">📦</span>
+        <span className="start-mini-slip">🧾</span>
+        <span className="start-mini-slip start-mini-slip-2">🧾</span>
+      </div>
+    );
+  }
+  return (
+    <div className="start-mini-queue">
+      <span className="start-mini-door">🚪</span>
+      {["low", "high", "low", "mid", "low", "high"].map((level, i) => (
+        <i key={i} className={`is-${level}`} style={{ animationDelay: `${i * 0.12}s` }} />
+      ))}
     </div>
   );
 }

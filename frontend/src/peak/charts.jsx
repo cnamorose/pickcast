@@ -62,58 +62,7 @@ export function LineChart({ series, xMax, yMax, xLabel, title, height = H }) {
   );
 }
 
-// 세 방식의 두 지표 막대. groups: [{ label, values: [{ name, value, color }] }], 값은 0~1 비율
-export function BarChart({ groups, title }) {
-  const innerW = W - PAD.left - PAD.right;
-  const innerH = H - PAD.top - PAD.bottom;
-  const groupW = innerW / groups.length;
-  const barW = groupW / (groups[0].values.length + 1);
-
-  return (
-    <figure className="peak-chart">
-      <figcaption>{title}</figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={title}>
-        {[0, 0.5, 1].map((r) => (
-          <g key={r}>
-            <line x1={PAD.left} x2={W - PAD.right} y1={PAD.top + innerH * (1 - r)} y2={PAD.top + innerH * (1 - r)} className="peak-grid" />
-            <text x={PAD.left - 6} y={PAD.top + innerH * (1 - r) + 4} className="peak-axis" textAnchor="end">
-              {r * 100}%
-            </text>
-          </g>
-        ))}
-        {groups.map((g, gi) => (
-          <g key={g.label}>
-            {g.values.map((v, vi) => {
-              const h = innerH * v.value;
-              const x = PAD.left + gi * groupW + barW * (vi + 0.5);
-              return (
-                <g key={v.name}>
-                  <rect x={x} y={PAD.top + innerH - h} width={barW * 0.9} height={h} fill={v.color} rx="2" />
-                  <text x={x + barW * 0.45} y={PAD.top + innerH - h - 4} className="peak-value" textAnchor="middle">
-                    {Math.round(v.value * 100)}
-                  </text>
-                </g>
-              );
-            })}
-            <text x={PAD.left + gi * groupW + groupW / 2} y={H - 6} className="peak-axis" textAnchor="middle">
-              {g.label}
-            </text>
-          </g>
-        ))}
-      </svg>
-      <div className="peak-legend">
-        {groups[0].values.map((v) => (
-          <span key={v.name}>
-            <i style={{ background: v.color }} />
-            {v.name}
-          </span>
-        ))}
-      </div>
-    </figure>
-  );
-}
-
-// α 곡선: x = 확률 낮은 고객 이탈, y = 지킨 구매 고객. points: [{ x, y, label, highlight }]
+// α 곡선: x = 구경 손님 이탈, y = 지킨 구매 손님. points: [{ x, y, label, highlight }]
 export function TradeoffChart({ points, title }) {
   const innerW = W - PAD.left - PAD.right;
   const innerH = H - PAD.top - PAD.bottom;
@@ -157,7 +106,7 @@ export function TradeoffChart({ points, title }) {
         ))}
       </svg>
       <div className="peak-legend">
-        <span>가로: 확률 낮은 고객 이탈 · 세로: 지킨 구매 고객 · 점: α</span>
+        <span>가로: 떠난 구경 손님 · 세로: 지킨 구매 손님 · 점: 배려 세기 α</span>
       </div>
     </figure>
   );
