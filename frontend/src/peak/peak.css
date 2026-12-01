@@ -1,550 +1,371 @@
-/* 피크타임 시뮬레이션 화면 전용 스타일. 쇼핑몰 화면(styles.css)과 섞이지 않게 peak- 접두사를 쓴다. */
+/* 피크타임 우선 처리 화면 전용 스타일. 다른 화면과 섞이지 않게 peak- 접두사를 쓴다.
+   판매 시뮬레이션 화면과 같은 톤: 연보라 바탕에 흰 카드, Rhythm 보라·Camouflage Green 초록·Eerie Black.
+   선착순 초록 #6B9A4C, 살 확률 순 보라 #6F62B8, 배려 주황 #C27A2C (PeakPage.jsx의 COLORS와 같은 값) */
 .peak-page {
-  --peak-card: #fff;
-  --peak-soft: #f4f4f2;
-  /* 색 기준: 쇼핑 화면(styles.css)과 같은 팔레트 Rhythm #766DA7, Eerie Black #15191E, Camouflage Green #7A9663,
-     Ebony #556842, Laurel Green #A0AE91. 그래프와 칸 띠에는 같은 계열을 조금 진하게 썼다
-     (우선 처리 보라 #6F62B8, 선착순 초록 #6B9A4C. PeakPage.jsx의 COLORS와 같은 값) */
-  --peak-panel: #fff; /* 칸은 모두 흰색, 테두리와 옅은 그림자로 구분 */
-  --peak-metric-bg: #f3f5f0; /* 결과 탭 지표 카드: 아주 연한 Laurel Green */
-  --peak-ink: #15191e; /* Eerie Black: 주요 버튼, 선택된 탭, 제목 */
-  --peak-button: #efedf6; /* 연한 Rhythm: 보조 버튼 바탕 */
-  --peak-button-line: #d6d2e8;
-  --peak-line: #dfe3da;
+  --peak-ink: #15191e;
   --peak-dim: #5f646a;
-  --peak-high: #6f62b8;
-  --peak-fifo: #6b9a4c;
-  --peak-priority-tint: #faf9fd; /* 아주 연한 Rhythm: 우선 처리 칸 바탕 */
-  --peak-priority-soft: #f1effa;
-  --peak-left-tint: #f6e3e2;
-  --peak-good-tint: #edf2e8;
-  --peak-good: #556842;
-  --peak-mid: #cfc9ea;
-  --peak-low: #e4e8df;
-  --peak-left: #b2302f;
-  /* 화면 너비를 다 쓴다 (양옆은 페이지 패딩만) */
-  --peak-width: 100%;
+  --peak-line: #e4e7e0;
+  --peak-bg: #f6f5fb;
+  --peak-purple: #6f62b8;
+  --peak-purple-soft: #f1effa;
+  --peak-purple-line: #d6d2e8;
+  --peak-purple-mid: #b9b0e6;
+  --peak-green: #6b9a4c;
+  --peak-green-soft: #edf2e8;
+  --peak-gray: #d9dcd5;
+  --peak-red: #b2302f;
+  --peak-red-soft: #f8e9e8;
   min-height: 100vh;
-  background: #fff;
-  color: #111;
-  /* 세 탭 모두 같은 위치에 상단 바가 오도록 시뮬레이션 탭과 같은 여백을 쓴다 */
-  padding: 12px var(--page-gutter) 32px;
+  background: var(--peak-bg);
+  color: var(--peak-ink);
+  padding: 16px 28px 10px;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 10px;
+  gap: 14px;
 }
 
-/* 상단 바: 처음으로, 제목, 탭 */
+.peak-page button {
+  font: inherit;
+}
+
+/* ---------- 위쪽 ---------- */
 .peak-topbar {
-  width: 100%;
-  max-width: var(--peak-width);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
-  min-height: 60px;
-  padding: 10px 4px;
-  border-bottom: 1px solid var(--peak-line);
-}
-
-.peak-topbar h1 {
-  color: var(--peak-ink);
-  font-size: 20px;
-  font-weight: 800;
-  margin: 0;
-}
-
-.peak-guide-toggle {
-  background: var(--peak-button);
-  border: 1px solid var(--peak-button-line);
-  border-radius: 999px;
-  padding: 5px 12px;
-  font-size: 13px;
-  color: var(--peak-dim);
-  cursor: pointer;
-}
-
-.peak-guide-wrap {
-  position: relative;
-}
-
-.peak-guide-wrap:hover .peak-guide-toggle,
-.peak-guide-wrap:focus-within .peak-guide-toggle {
-  background: var(--peak-mid);
-  color: #111;
-}
-
-.peak-tabs {
-  display: flex;
-  gap: 4px;
-  margin-left: auto;
-  background: var(--peak-panel);
-  border: 1px solid var(--peak-line);
-  border-radius: 8px;
-  padding: 4px;
-}
-
-.peak-tab {
-  background: transparent;
-  border: none;
-  border-radius: 6px;
-  padding: 9px 16px;
-  font-size: 14px;
-  color: var(--peak-dim);
-  cursor: pointer;
-}
-
-.peak-tab.is-active {
-  background: var(--peak-ink);
-  color: #fff;
-  font-weight: 700;
-}
-
-/* 이 시뮬레이션에서 볼 것 3줄 */
-/* 버튼에 마우스를 올리면 아래로 뜨는 안내 창 */
-.peak-guide {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  z-index: 10;
-  width: 360px;
-  margin: 0;
-  padding: 14px 16px;
-  list-style: none;
-  counter-reset: peak-guide;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  gap: 8px 14px;
   background: #fff;
   border: 1px solid var(--peak-line);
-  border-radius: 10px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-  font-size: 13px;
-  line-height: 1.5;
-  color: #333;
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(-4px);
-  transition: opacity 0.15s, transform 0.15s, visibility 0.15s;
+  border-radius: 16px;
+  padding: 8px 14px;
 }
 
-.peak-guide-wrap:hover .peak-guide,
-.peak-guide-wrap:focus-within .peak-guide {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
+.peak-back {
+  color: var(--peak-dim);
+  text-decoration: none;
+  font-size: 18px;
 }
 
-.peak-guide li::before {
-  counter-increment: peak-guide;
-  content: counter(peak-guide) ". ";
+.peak-title {
+  flex: 1 1 320px;
+}
+
+.peak-title h1 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.peak-title p {
+  margin: 2px 0 0;
+  color: var(--peak-dim);
+  font-size: 12px;
+}
+
+.peak-views {
+  display: flex;
+  background: var(--peak-purple-soft);
+  border-radius: 999px;
+  padding: 3px;
+}
+
+.peak-views button {
+  border: none;
+  background: transparent;
+  border-radius: 999px;
+  padding: 6px 16px;
+  font-size: 14px;
   font-weight: 700;
+  color: var(--peak-dim);
+  cursor: pointer;
+}
+
+.peak-views button.is-active {
+  background: #fff;
+  color: var(--peak-purple);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.peak-views button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.peak-help {
+  border: 1px solid var(--peak-purple-line);
+  background: #fff;
+  color: var(--peak-purple);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 /* ---------- 재생 조작 ---------- */
-.peak-toolbar {
-  width: 100%;
-  max-width: var(--peak-width);
+.peak-controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 36px;
-  background: var(--peak-card);
-  border: 1px solid var(--peak-line);
-  border-radius: 10px;
-  padding: 6px 14px;
-}
-
-/* 이름과 입력을 한 줄에 놓아 조작 줄을 낮게 유지한다 */
-.peak-toolbar label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  white-space: nowrap;
-}
-
-.peak-slider {
-  flex: 0 1 230px;
-}
-
-.peak-toolbar .is-disabled {
-  opacity: 0.4;
-}
-
-.peak-page select {
-  background: #fff;
-  color: #111;
-  border: 1px solid var(--peak-line);
-  border-radius: 6px;
-  padding: 4px 8px;
-}
-
-.peak-page input[type="range"] {
-  width: 100%;
-  accent-color: var(--peak-high);
-}
-
-.peak-buttons {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
-.peak-btn-outline {
-  background: var(--peak-button);
-  color: #111;
-  border: 1px solid var(--peak-button-line);
-}
-
-.peak-buttons .btn,
-.peak-toolbar .btn {
-  padding: 6px 14px;
-  font-size: 14px;
-}
-
-.peak-speed {
-  background: var(--peak-button);
-  color: var(--peak-dim);
-  border: 1px solid var(--peak-button-line);
-  border-radius: 6px;
-  padding: 6px 10px;
-  cursor: pointer;
-}
-
-.peak-speed.is-active {
-  color: #fff;
-  background: var(--peak-ink);
-  border-color: var(--peak-ink);
-}
-
-/* 쇼핑몰 공통 검정 버튼을 이 화면에서는 --peak-ink로 */
-.peak-page .btn-black {
-  background: var(--peak-ink);
-}
-
-/* 이름 + 버튼 묶음 (재생 속도). label과 같은 모양 */
-.peak-field {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--peak-dim);
-  white-space: nowrap;
+  gap: 8px 12px;
 }
 
 .peak-play {
-  margin-left: auto;
+  border: none;
+  background: var(--peak-ink);
+  color: #fff;
+  border-radius: 999px;
+  padding: 9px 22px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
 }
 
-/* 그래프 칸 맨 위 줄: 제목, 범례, 재생 시간 */
-.peak-live-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 22px;
-}
-
-.peak-live-head h3 {
-  margin: 0;
-  font-size: 15px;
-}
-
-.peak-live-head .peak-legend {
-  margin: 0;
-}
-
-/* 그래프마다 붙던 범례는 맨 위 줄과 겹치므로 숨긴다 */
-.peak-live .peak-chart .peak-legend {
-  display: none;
-}
-
-.peak-clock {
-  margin-left: auto;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  color: var(--peak-dim);
-}
-
-/* ---------- 재생 화면 ---------- */
-.peak-stage {
-  width: 100%;
-  max-width: var(--peak-width);
-  display: grid;
-  /* 화면이 넓어지면 남는 너비를 재생 칸 1 : 1 : 그래프 1.3 비율로 나눈다 (그래프 칸이 조금 더 늘어난다) */
-  grid-template-columns: 260px minmax(0, 1fr) minmax(0, 1fr) minmax(400px, 1.3fr);
-  gap: 12px;
-}
-
-.peak-arrivals,
-.peak-lane,
-.peak-live {
-  background: var(--peak-card);
-  border: 1px solid var(--peak-line);
-  border-radius: 10px;
-  padding: 14px;
-  min-width: 0;
-}
-
-/* 칸은 모두 흰색 + 옅은 그림자. 두 방식은 위쪽 색 띠로 구분 */
-.peak-toolbar,
-.peak-arrivals,
-.peak-live {
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
-  background: var(--peak-panel);
-}
-
-.peak-lane {
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
-}
-
-.peak-lane-fifo {
-  border-top: 4px solid var(--peak-fifo);
-}
-
-.peak-lane-priority {
-  border-top: 4px solid var(--peak-high);
-  background: var(--peak-priority-tint);
-}
-
-.peak-lane-priority .peak-stats div {
-  background: var(--peak-priority-soft);
-}
-
-.peak-arrivals h3,
-.peak-lane h3 {
-  margin: 0;
-  font-size: 15px;
-}
-
-.peak-arrivals p {
-  font-size: 11px;
-  color: var(--peak-dim);
-  margin: 6px 0 10px;
-}
-
-.peak-arrivals ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.peak-arrival {
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-  padding: 4px 8px;
-  border-radius: 6px;
-  animation: peak-in 0.4s ease-out;
-}
-
-@keyframes peak-in {
-  from {
-    opacity: 0;
-    transform: translateX(-8px);
-  }
-}
-
-/* 재생 칸: 대기열이 남는 높이를 채우고 최근 기록은 맨 아래에 붙는다 */
-.peak-lane {
-  display: flex;
-  flex-direction: column;
-}
-
-.peak-lane header {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.peak-lane header span {
-  font-size: 11px;
-  color: var(--peak-dim);
-}
-
-.peak-lane-empty {
-  color: var(--peak-dim);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.peak-stats {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-  margin: 12px 0;
-}
-
-.peak-stats div {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  background: var(--peak-soft);
-  border-radius: 8px;
-  padding: 8px 4px;
-}
-
-.peak-stats b {
-  font-size: 20px;
-  font-variant-numeric: tabular-nums;
-}
-
-.peak-stats span {
-  font-size: 11px;
-  color: var(--peak-dim);
-}
-
-.peak-stat-left b {
-  color: var(--peak-left);
-}
-
-.peak-queue {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  min-height: 120px;
-  flex: 1;
-  align-content: flex-start;
+.peak-play:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .peak-chip {
-  font-size: 11px;
-  padding: 5px 10px;
+  border: 1px solid var(--peak-purple-line);
+  background: #fff;
+  color: var(--peak-ink);
   border-radius: 999px;
-  font-variant-numeric: tabular-nums;
-  transition: transform 0.2s;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
 }
 
-.peak-chip-high {
-  background: var(--peak-high);
+.peak-chip.is-active {
+  background: var(--peak-purple);
+  border-color: var(--peak-purple);
   color: #fff;
 }
 
-.peak-chip-mid {
-  background: var(--peak-mid);
-  color: #111;
+.peak-chip:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
-.peak-chip-low {
-  background: var(--peak-low);
-  color: #333;
+.peak-speeds,
+.peak-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-.peak-more,
-.peak-empty {
-  font-size: 11px;
-  color: var(--peak-dim);
-  align-self: center;
-}
-
-.peak-recent {
-  list-style: none;
-  margin: 12px 0 0;
-  padding: 0;
+.peak-progress {
+  flex: 1 1 200px;
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
-/* 최근 기록 한 줄: 들어오는 고객 목록처럼 색 있는 줄로 보여준다 */
-.peak-recent-item {
+.peak-progress-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: #e6e3f2;
+  overflow: hidden;
+}
+
+.peak-progress-bar i {
+  display: block;
+  height: 100%;
+  background: var(--peak-purple);
+}
+
+.peak-progress small {
+  font-size: 11px;
+  color: var(--peak-dim);
+}
+
+/* "자세히 조절"을 누르면 펼쳐지는 칸 */
+.peak-settings {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  background: #fff;
+  border: 1px solid var(--peak-line);
+  border-radius: 16px;
+  padding: 14px 18px;
+  animation: peak-in 0.25s ease-out;
+}
+
+.peak-setting {
   display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
-  padding: 4px 8px;
-  border-radius: 6px;
-  animation: peak-in 0.4s ease-out;
-}
-
-.peak-recent-served {
-  background: var(--peak-good-tint);
-  color: var(--peak-good);
-}
-
-.peak-recent-left {
-  background: var(--peak-left-tint);
-  color: var(--peak-left);
-}
-
-.peak-recent-buyer {
-  background: var(--peak-left);
-  color: #fff;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
   font-weight: 700;
 }
 
-.peak-live {
+.peak-setting b {
+  color: var(--peak-purple);
+}
+
+.peak-setting small {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--peak-dim);
+}
+
+.peak-setting input[type="range"] {
+  width: 100%;
+  accent-color: var(--peak-purple);
+}
+
+.peak-setting.is-disabled {
+  opacity: 0.45;
+}
+
+/* ---------- 두 줄 ---------- */
+.peak-stage {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.peak-lane {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-
-/* 그래프 하나하나를 흰 카드에 담아 칸 안에서 간격이 고르게 보이게 한다 */
-.peak-live .peak-chart {
   background: #fff;
-  border: 1px solid var(--peak-line);
-  border-radius: 8px;
-  padding: 10px 12px 6px;
+  border: 2px solid var(--peak-line);
+  border-radius: 20px;
+  padding: 18px 20px;
+  min-height: 0;
 }
 
-.peak-live .peak-chart figcaption {
-  font-weight: 700;
-  margin-bottom: 6px;
+.peak-lane-fifo {
+  border-top: 6px solid var(--peak-green);
 }
 
-/* 구매 고객이 떠났을 때: 알림, 칸 테두리와 지킨 구매 고객 숫자 깜빡임 */
+.peak-lane-priority {
+  border-top: 6px solid var(--peak-purple);
+}
+
+.peak-lane-empty {
+  align-items: center;
+  justify-content: center;
+  color: var(--peak-dim);
+}
+
+.peak-lane-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.peak-lane-icon {
+  font-size: 30px;
+}
+
+.peak-lane-head h3 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.peak-lane-head p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--peak-dim);
+}
+
+/* 큰 숫자 두 개: 지킨 구매 손님, 떠난 손님 */
+.peak-score {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 12px;
+}
+
+.peak-score > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: 14px;
+  padding: 10px 14px;
+}
+
+.peak-score span {
+  font-size: 13px;
+  color: var(--peak-dim);
+  font-weight: 600;
+}
+
+.peak-score b {
+  font-size: 30px;
+  line-height: 1.1;
+}
+
+.peak-score small {
+  font-size: 14px;
+  color: var(--peak-dim);
+  font-weight: 600;
+}
+
+.peak-score-main {
+  background: var(--peak-purple-soft);
+}
+
+.peak-score-main b {
+  color: var(--peak-purple);
+}
+
+.peak-lane-fifo .peak-score-main {
+  background: var(--peak-green-soft);
+}
+
+.peak-lane-fifo .peak-score-main b {
+  color: #556842;
+}
+
+.peak-score-side {
+  background: #f5f5f3;
+}
+
+/* 구매 손님이 떠났을 때: 알림, 칸 테두리와 지킨 구매 손님 숫자 깜빡임 */
 .peak-alert-slot {
-  min-height: 2px;
-  margin-top: 8px;
+  min-height: 34px;
 }
 
 .peak-alert {
-  background: var(--peak-left-tint);
-  color: var(--peak-left);
-  border-radius: 6px;
-  padding: 6px 10px;
-  font-size: 13px;
+  background: var(--peak-red-soft);
+  color: var(--peak-red);
+  border-radius: 10px;
+  padding: 7px 12px;
+  font-size: 14px;
   font-weight: 700;
   animation: peak-in 0.3s ease-out;
 }
 
-/* 알림이 떠 있는 동안 빨간 테두리를 유지한다 */
 .peak-lane-alert {
-  border-color: var(--peak-left);
-  box-shadow: 0 0 0 2px var(--peak-left);
-}
-
-/* 새로 떠날 때마다 한 번 더 진하게 깜빡이는 덧칠 (사건마다 새로 그려진다) */
-.peak-lane {
-  position: relative;
+  border-color: var(--peak-red);
 }
 
 .peak-lane-flash {
   position: absolute;
-  inset: 0;
+  inset: -2px;
   border-radius: inherit;
   pointer-events: none;
   animation: peak-flash 0.9s ease-out forwards;
 }
 
-.peak-lane-alert .peak-stat-buyers {
+.peak-lane-alert .peak-score-main {
   animation: peak-flash-bg 0.9s ease-out;
 }
 
-.peak-lane-alert .peak-stat-buyers b {
-  color: var(--peak-left);
+.peak-lane-alert .peak-score-main b {
+  color: var(--peak-red);
 }
 
 @keyframes peak-flash {
   from {
-    box-shadow: 0 0 0 5px var(--peak-left);
+    box-shadow: 0 0 0 6px var(--peak-red);
   }
   to {
     box-shadow: 0 0 0 0 transparent;
@@ -557,13 +378,353 @@
   }
 }
 
-/* ---------- 그래프 ---------- */
+@keyframes peak-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* 입구 앞 줄과 떠난 손님 */
+.peak-line,
+.peak-gone {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.peak-line {
+  flex: 1.4;
+}
+
+.peak-gone {
+  flex: 1;
+  border-top: 1px dashed var(--peak-line);
+  padding-top: 10px;
+}
+
+.peak-line-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.peak-line-head small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--peak-dim);
+}
+
+.peak-tokens {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 6px;
+  overflow: hidden;
+  min-height: 0;
+  /* 맨 앞 손님의 바깥 테두리가 잘리지 않게 안쪽 여백을 두고, 그만큼 바깥으로 당겨 자리는 그대로 둔다 */
+  padding: 6px;
+  margin: -6px;
+}
+
+.peak-token {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  flex: none;
+  animation: peak-pop 0.25s ease-out;
+}
+
+.peak-tokens-small {
+  gap: 4px;
+}
+
+.peak-tokens-small .peak-token {
+  width: 18px;
+  height: 18px;
+  font-size: 10px;
+}
+
+.peak-token-high {
+  background: var(--peak-purple);
+}
+
+.peak-token-mid {
+  background: var(--peak-purple-mid);
+}
+
+.peak-token-low {
+  background: var(--peak-gray);
+}
+
+/* 실제로 산 손님: 흰 바탕에 굵은 테두리와 🛒 */
+.peak-token.is-buyer {
+  background: #fff;
+  box-shadow: inset 0 0 0 3px var(--peak-purple);
+}
+
+.peak-gone .peak-token.is-buyer {
+  box-shadow: inset 0 0 0 2px var(--peak-red);
+  background: var(--peak-red-soft);
+}
+
+/* 다음에 들어갈 손님 */
+.peak-token.is-next {
+  outline: 3px solid var(--peak-ink);
+  outline-offset: 2px;
+}
+
+/* 새로 온 손님: 작은 점처럼 보이지 않게 거의 제 크기에서 흐릿하게 나타난다 */
+@keyframes peak-pop {
+  from {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+}
+
+.peak-more {
+  font-size: 12px;
+  color: var(--peak-dim);
+  align-self: center;
+}
+
+/* ---------- 아래: 범례, 끝났을 때 한 줄 결과 ---------- */
+.peak-bottom {
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+}
+
+.peak-legend-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  font-size: 13px;
+}
+
+.peak-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.peak-legend-item .peak-token {
+  width: 20px;
+  height: 20px;
+  font-size: 10px;
+  animation: none;
+}
+
+.peak-legend-hint {
+  color: var(--peak-red);
+  font-weight: 600;
+}
+
+.peak-finish {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  background: #fff;
+  border: 2px solid var(--peak-purple-line);
+  border-radius: 16px;
+  padding: 8px 10px 8px 18px;
+  font-size: 16px;
+  animation: peak-in 0.35s ease-out;
+}
+
+.peak-finish b {
+  color: var(--peak-purple);
+}
+
+/* ---------- 결과 ---------- */
+.peak-results {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.peak-result-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 24px;
+}
+
+.peak-result-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: #fff;
+  border: 1px solid var(--peak-line);
+  border-radius: 20px;
+  padding: 22px 24px;
+}
+
+.peak-result-main {
+  border: 2px solid var(--peak-purple-line);
+}
+
+.peak-result-card header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.peak-result-card header small {
+  color: var(--peak-dim);
+  font-size: 12px;
+}
+
+.peak-badge {
+  background: var(--peak-purple-soft);
+  color: var(--peak-purple);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.peak-badge-dark {
+  background: var(--peak-ink);
+  color: #fff;
+}
+
+.peak-result-card h2 {
+  margin: 0;
+  font-size: 21px;
+  line-height: 1.45;
+}
+
+.peak-result-card h2 em {
+  font-style: normal;
+  color: var(--peak-purple);
+}
+
+.peak-result-card p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--peak-dim);
+}
+
+.peak-compare {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: #f8f8fb;
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+
+.peak-compare-label {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.peak-compare-row {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) 76px;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.peak-compare-bar {
+  height: 14px;
+  border-radius: 999px;
+  background: #eceaf3;
+  overflow: hidden;
+}
+
+.peak-compare-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+.peak-compare-row b {
+  text-align: right;
+}
+
+.peak-compare-bad .peak-compare-bar i {
+  opacity: 0.55;
+}
+
+.peak-result-card .peak-note,
+.peak-note {
+  font-size: 12px;
+  color: var(--peak-dim);
+}
+
+.peak-details {
+  background: #fff;
+  border: 1px solid var(--peak-line);
+  border-radius: 16px;
+  padding: 12px 18px;
+}
+
+.peak-details summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--peak-purple);
+}
+
+.peak-details-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.peak-details-charts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.peak-conditions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.peak-conditions li {
+  background: #f5f5f3;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 12px;
+  color: var(--peak-dim);
+}
+
+.peak-result-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+/* ---------- 그래프 (자세히 보기) ---------- */
 .peak-chart {
   margin: 0;
 }
 
 .peak-chart figcaption {
   font-size: 13px;
+  font-weight: 700;
   margin-bottom: 4px;
 }
 
@@ -589,24 +750,24 @@
 }
 
 .peak-curve {
-  stroke: var(--peak-high);
+  stroke: var(--peak-purple);
   stroke-width: 1.5;
   opacity: 0.6;
 }
 
 .peak-dot {
-  fill: var(--peak-high);
+  fill: var(--peak-purple);
   opacity: 0.6;
 }
 
 .peak-dot-chosen {
-  fill: var(--peak-high);
+  fill: var(--peak-purple);
   stroke: #fff;
   stroke-width: 1.5;
 }
 
 .peak-dot-fifo {
-  fill: var(--peak-fifo);
+  fill: var(--peak-green);
   stroke: #fff;
   stroke-width: 1.5;
 }
@@ -629,284 +790,137 @@
   vertical-align: -1px;
 }
 
-/* ---------- 전체 결과 ---------- */
-.peak-overall {
+/* ---------- 시작 설명 ---------- */
+.peak-guide-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(21, 25, 30, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: 50;
+}
+
+.peak-guide {
+  background: #fff;
+  border-radius: 24px;
+  padding: 32px 36px;
+  max-width: 620px;
   width: 100%;
-  max-width: var(--peak-width);
-  background: var(--peak-card);
-  border: 1px solid var(--peak-line);
-  border-radius: 10px;
-  padding: 20px 24px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
+  animation: peak-in 0.35s ease-out;
 }
 
-/* 결과 탭은 화면 너비를 다 쓰므로 그래프가 너무 커지지 않게 높이를 묶는다 */
-.peak-overall .peak-chart svg {
-  max-height: 200px;
+.peak-guide h2 {
+  margin: 0 0 22px;
+  font-size: 22px;
 }
 
-.peak-overall h2 {
-  color: var(--peak-ink);
-  margin: 0 0 8px;
-  font-size: 20px;
+.peak-guide ol {
+  list-style: none;
+  margin: 0 0 28px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
 }
 
-.peak-overall p {
+.peak-guide li {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.peak-guide li b {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--peak-purple);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.peak-guide strong {
+  display: block;
+  font-size: 16px;
+  margin-bottom: 4px;
+}
+
+.peak-guide li span {
+  font-size: 14px;
   color: var(--peak-dim);
-  line-height: 1.6;
+  line-height: 1.5;
 }
 
-.peak-overall b {
-  color: #111;
+.peak-guide-start {
+  width: 100%;
+  padding: 13px;
+  font-size: 16px;
 }
 
-.peak-overall-charts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 32px;
-  margin: 12px 0;
-}
-
-.peak-caveat {
-  font-size: 12px;
+/* ---------- 기타 ---------- */
+.peak-footnote {
+  margin: 0;
+  font-size: 11px;
+  color: var(--peak-dim);
+  text-align: center;
 }
 
 .peak-error {
-  color: var(--peak-left);
+  color: var(--peak-red);
 }
 
-.peak-back {
-  color: #111;
-  opacity: 0.7;
-}
+/* 넓은 화면에서는 한 화면에 들어가게 높이를 맞춘다 */
+@media (min-width: 1101px) {
+  .peak-page-play {
+    height: 100vh;
+    min-height: 600px;
+  }
 
-.peak-attribution {
-  font-size: 11px;
-  color: var(--peak-dim);
-  margin: 0;
-}
-
-/* ---------- 시뮬레이션 탭: 화면 높이 하나에 맞춤 ---------- */
-.peak-page-fit {
-  height: 100vh;
-  height: 100dvh;
-  min-height: 0;
-  overflow: hidden;
-  padding: 12px var(--page-gutter);
-  gap: 10px;
-}
-
-.peak-page-fit .peak-stage {
-  flex: 1;
-  min-height: 0;
-  grid-template-rows: minmax(0, 1fr);
-}
-
-.peak-page-fit .peak-arrivals,
-.peak-page-fit .peak-lane,
-.peak-page-fit .peak-live {
-  overflow: hidden;
-}
-
-.peak-page-fit .peak-queue {
-  min-height: 0;
-  overflow: hidden;
-}
-
-/* 그래프 두 개가 칸 높이를 나눠 갖는다 */
-.peak-page-fit .peak-live .peak-chart {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.peak-page-fit .peak-live .peak-chart svg {
-  flex: 1;
-  min-height: 0;
-  height: 100%;
-  max-height: none;
-}
-
-/* 결과 탭 두 개: 한 화면에 맞추고, 넘치면 칸 안에서 스크롤 */
-.peak-page-fit .peak-overall {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: auto;
-}
-
-/* 결과 박스 안 요소 사이 간격은 margin 대신 gap 하나로 맞춘다 */
-.peak-page-fit .peak-overall {
-  gap: 20px;
-  padding: 24px 28px;
-}
-
-.peak-page-fit .peak-overall > * {
-  margin: 0;
-}
-
-/* 시뮬레이션 결과 탭의 그래프 두 개 */
-.peak-scene-charts {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 20px;
-  margin: 16px 0;
-}
-
-/* 시뮬레이션 결과 탭의 지표 카드: 두 방식을 막대로 나란히 */
-.peak-metrics {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-  margin: 16px 0;
-}
-
-.peak-metrics-3 {
-  grid-template-columns: repeat(3, 1fr);
-}
-
-.peak-metric {
-  background: var(--peak-metric-bg);
-  border: 1px solid var(--peak-low);
-  border-radius: 10px;
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.peak-metric-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.peak-metric-head em {
-  font-style: normal;
-  font-size: 12px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #e4e5e7;
-  color: var(--peak-dim);
-}
-
-.peak-metric-head em.is-better {
-  background: var(--peak-good-tint);
-  color: var(--peak-good);
-}
-
-.peak-metric-head em.is-worse {
-  background: var(--peak-left-tint);
-  color: var(--peak-left);
-}
-
-.peak-metric-row {
-  display: grid;
-  grid-template-columns: 84px 1fr 56px;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-}
-
-.peak-metric-name {
-  color: var(--peak-dim);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.peak-metric-bar {
-  height: 10px;
-  background: #fff;
-  border-radius: 999px;
-  overflow: hidden;
-}
-
-.peak-metric-bar i {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-}
-
-.peak-metric-row b {
-  text-align: right;
-  font-size: 15px;
-  font-variant-numeric: tabular-nums;
-}
-
-/* 실험 조건 칩 */
-.peak-conditions {
-  list-style: none;
-  margin: 4px 0 8px;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.peak-conditions li {
-  font-size: 12px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--peak-panel);
-  border: 1px solid var(--peak-line);
-  color: #444;
-}
-
-/* 장면 결과와 같은 설정의 전체 결과 비교 */
-.peak-compare {
-  margin: 4px 0 8px;
-  padding: 10px 14px;
-  border-radius: 8px;
-  background: var(--peak-priority-tint);
-  border: 1px solid var(--peak-mid);
-  font-size: 14px;
-  line-height: 1.6;
-}
-
-.peak-loading {
-  color: var(--peak-dim);
-}
-
-/* ---------- 좁은 화면 ---------- */
-@media (max-width: 1100px) {
-  /* 칸이 두 줄로 내려가면 한 화면에 담을 수 없어 스크롤을 허용한다 */
-  .peak-page-fit {
+  /* 조절 칸을 펼치면 줄이 너무 낮아지지 않게 화면을 늘린다 */
+  .peak-page-play:has(.peak-settings) {
     height: auto;
-    overflow: visible;
   }
-  .peak-page-fit .peak-stage {
-    grid-template-rows: none;
+
+  .peak-page-play:has(.peak-settings) .peak-stage {
+    min-height: 520px;
   }
-  .peak-metrics {
-    grid-template-columns: 1fr 1fr;
+}
+
+@media (max-width: 1100px) {
+  .peak-settings {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .peak-scene-charts {
-    grid-template-columns: 1fr;
-    gap: 4px;
-  }
+
   .peak-stage {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
   }
-  .peak-arrivals,
-  .peak-live {
-    grid-column: span 2;
+
+  .peak-line,
+  .peak-gone {
+    min-height: 120px;
+  }
+
+  .peak-result-grid,
+  .peak-details-charts {
+    grid-template-columns: 1fr;
   }
 }
 
 @media (max-width: 720px) {
-  .peak-stage,
-  .peak-overall-charts {
+  .peak-page {
+    padding: 12px 16px;
+  }
+
+  .peak-settings {
     grid-template-columns: 1fr;
   }
-  .peak-arrivals,
-  .peak-live {
-    grid-column: auto;
-  }
-  .peak-tabs {
-    margin-left: 0;
+
+  .peak-compare-row {
+    grid-template-columns: 84px minmax(0, 1fr) 64px;
   }
 }

@@ -45,17 +45,17 @@ export function usePlayback(duration, speed) {
 // 이 점수 미만이면 "확률 낮은 고객" (서버 평가의 low_score와 같은 기준)
 export const LOW_SCORE = 1.5;
 
-// time 시점까지의 상태: 대기 중인 요청, 누적 처리·이탈, 지킨 구매 고객, 최근 사건.
+// time 시점까지의 상태: 대기 중인 요청, 누적 처리·이탈, 지킨 구매 고객, 떠난 고객.
 export function stateAt(replay, time) {
   if (!replay) return null;
   const waiting = new Map(); // request → arrive 사건
   const maxScore = new Map(); // 고객 → 지금까지 가장 높은 점수
   const leftUsers = new Set();
   const leftBuyers = new Set();
-  const recent = [];
   let served = 0;
   let lowLeft = 0;
   const buyerLeaves = []; // 떠난 구매 고객 사건 (시간 순)
+  const gone = []; // 떠난 고객 (시간 순): { user, buyer, score: 그때까지 가장 높은 점수 }
   for (const e of replay.events) {
     if (e.t > time) break;
     if (e.event === "arrive") {
@@ -64,15 +64,14 @@ export function stateAt(replay, time) {
     } else if (e.event === "served") {
       waiting.delete(e.request);
       served += 1;
-      recent.push(e);
     } else if (e.event === "left") {
+      if (!leftUsers.has(e.user)) gone.push({ user: e.user, buyer: e.buyer, score: maxScore.get(e.user) ?? 0 });
       leftUsers.add(e.user);
       if (e.buyer) {
         leftBuyers.add(e.user);
         buyerLeaves.push(e);
       }
       if ((maxScore.get(e.user) ?? 0) < LOW_SCORE) lowLeft += 1;
-      recent.push(e);
     }
   }
   // 떠난 고객의 남은 요청은 대기열에서 뺀다
@@ -89,7 +88,7 @@ export function stateAt(replay, time) {
     protectedBuyers: buyers - leftBuyers.size,
     buyers,
     buyerLeaves,
-    recent: recent.slice(-10).reverse(),
+    gone,
   };
 }
 
