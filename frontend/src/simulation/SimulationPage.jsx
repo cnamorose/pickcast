@@ -7,8 +7,8 @@ import { assignFeatured, clockText, customerState, customerTopic, durationText, 
 import "./simulation.css";
 
 // 판매 시뮬레이션: 학습에 쓰지 않은 2015년 8월 실제 쇼핑몰의 붐비는 두 시간을 같은 시계로 재생한다.
-// 왼쪽은 손님이 보는 컴퓨터 화면(손님 탭), 오른쪽은 가게 전체를 보는 판매자 관리자 화면이고,
-// 가운데 자막이 손님의 행동과 AI 예측을 한 문장으로 잇는다. 처음 들어오면 설명 화면을 먼저 보여준다.
+// 왼쪽은 손님이 보는 컴퓨터 화면(손님 탭)과 그 아래 자막(손님의 행동과 AI 예측을 한 문장으로),
+// 오른쪽은 가게 전체를 보는 판매자 관리자 화면이다. 처음 들어오면 설명 화면을 먼저 보여준다.
 
 // 실제 1초에 흐르는 시뮬레이션 초
 const SPEEDS = [
@@ -18,8 +18,9 @@ const SPEEDS = [
 ];
 // 처음 볼 시각: 첫 손님이 들어오기 조금 전 (시간 창 시작부터 25분)
 const START_SECOND = 25 * 60;
-// 탭 손님이 행동하는 순간 잠깐 멈춰 보여주는 시간(ms)
-const HOLD_MS = { view: 1200, addtocart: 2800, transaction: 3200 };
+// 탭 손님이 행동하는 순간 잠깐 멈춰 보여주는 시간(ms).
+// 상품 보기는 메인 목록에서 상품을 눌러 상세 페이지로 들어가는 모션(약 1.5초)이 끝날 때까지 기다린다.
+const HOLD_MS = { view: 2400, addtocart: 2800, transaction: 3200 };
 
 export default function SimulationPage() {
   const [summary, setSummary] = useState(null);
@@ -165,7 +166,6 @@ export default function SimulationPage() {
           <p className="sim-message">기록을 불러오는 중이에요…</p>
         ) : (
           <>
-            <Caption journeys={journeys} selected={selected} t={t} window={summary.window} />
             <div className="sim-split">
               <CustomerMonitor
                 journeys={journeys}
@@ -182,6 +182,7 @@ export default function SimulationPage() {
                 t={t}
                 window={summary.window}
                 threshold={journeys[0].threshold}
+                caption={<Caption journeys={journeys} selected={selected} t={t} window={summary.window} />}
               />
               <SellerDashboard store={store} journeys={journeys} selected={selected} t={t} window={summary.window} />
             </div>
@@ -220,16 +221,17 @@ function Caption({ journeys, selected, t, window }) {
               ? `${customerTopic(journey.id)} ${clockText(window, t + state.enterIn)}에 들어와요 (${durationText(state.enterIn)} 뒤)`
               : `${customerTopic(journey.id)} 쇼핑을 마쳤어요`}
           </strong>
-          <span>오른쪽 판매자 화면에서는 다른 손님들의 쇼핑이 계속 반영되고 있어요.</span>
+          <span>판매자 화면에서는 다른 손님들의 쇼핑이 계속 반영되고 있어요.</span>
         </div>
       </section>
     );
   }
   const story = narrate(journey, state.index);
+  const step = journey.steps[state.index];
   return (
     <section key={`${journey.id}-${state.index}`} className={story.key ? "sim-caption sim-caption-key" : "sim-caption"} aria-live="polite">
       <span className="sim-caption-icon">{story.icon}</span>
-      <div>
+      <div className="sim-caption-text">
         <strong>{story.customer}</strong>
         <span>
           {story.ai}
@@ -240,6 +242,12 @@ function Caption({ journeys, selected, t, window }) {
               <b>{percent(story.to)}</b>)
             </em>
           )}
+        </span>
+        <span className="sim-caption-dwell">
+          <small>{step.dwell_seconds == null ? "손님의 마지막 행동이에요" : `⏱ 이 화면에 ${durationText(step.dwell_seconds)} 머물러요`}</small>
+          <span className="sim-dwell-bar">
+            <i style={{ width: `${state.progress * 100}%` }} />
+          </span>
         </span>
       </div>
     </section>
@@ -263,7 +271,10 @@ function Guide({ ready, onStart }) {
             <b>2</b>
             <div>
               <strong>왼쪽은 손님의 컴퓨터 화면, 오른쪽은 판매자의 관리자 화면이에요</strong>
-              <span>왼쪽 위 탭으로 손님 1~6을 골라 볼 수 있어요. 처음에는 지금 움직이는 손님을 자동으로 따라가요.</span>
+              <span>
+                왼쪽 위 탭으로 손님 1~6을 골라 볼 수 있어요. 처음에는 지금 움직이는 손님을 자동으로 따라가요. 모니터 아래 자막이 손님이
+                무엇을 했고 AI가 어떻게 봤는지 알려줘요.
+              </span>
             </div>
           </li>
           <li>
