@@ -33,7 +33,7 @@ const CARDS = [
     desc: "쌓이는 주문을 처리하며 재고를 채우는 게임이에요. 대시보드의 AI 예측을 보고 미리 채워야 품절을 막을 수 있어요.",
     cta: "플레이",
     path: "/game",
-    ready: false,
+    ready: true,
   },
   {
     key: "peak",
